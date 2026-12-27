@@ -53,7 +53,7 @@ export function createView(canvas: HTMLCanvasElement) {
       sky.setRichness(richness);
       fit();
     },
-    paintSail: rig.paintSail,
+    chooseSail: rig.chooseSail,
     /** Takes the camera from the title to its place behind the windsurfer. */
     leaveTitle: title.leave,
     /** How many triangles the last frame drew. */

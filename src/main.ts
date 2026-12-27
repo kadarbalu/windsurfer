@@ -94,7 +94,7 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
   });
 
   titleScreen.open(SAILS, {
-    chooseSail: view.paintSail,
+    chooseSail: view.chooseSail,
     begin: () => (sailing = beginSailing()),
     toggleMute: sound.toggleMute,
   });

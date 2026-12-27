@@ -177,7 +177,6 @@ function createSail(daylight: Daylight) {
     });
     colours.needsUpdate = true;
   };
-  paint(SAILS[0]!);
   return { sail, paint };
 }
 
@@ -210,6 +209,12 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   rig.add(createBoard(), swingingSail, windsurfer.figure);
   scene.add(rig);
 
+  const chooseSail = (sail: SailColours) => {
+    paint(sail);
+    windsurfer.dress(sail);
+  };
+  chooseSail(SAILS[0]!);
+
   const hands = [new THREE.Vector3(), new THREE.Vector3()] as const;
   const windward = new THREE.Vector3();
   let time = 0;
@@ -220,8 +225,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   let lastHeading: number | undefined;
 
   return {
-    /** Gives the sail other colours. */
-    paintSail: paint,
+    /** Gives the sail other colours, and the windsurfer clothes to match. */
+    chooseSail,
     update(state: CruiseState, seconds: number) {
       time += seconds;
       lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
@@ -258,7 +263,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
         hand.set(-side * 0.22, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
       });
       windward.set(-Math.cos(state.sailAngle) * side, 0, Math.sin(state.sailAngle) * side);
-      windsurfer.pose(hands, windward, { pull, lift, turn });
+      windsurfer.pose(hands, windward, { pull, lift, turn, time });
     },
   };
 }

@@ -90,6 +90,8 @@ For #14 the plants are drawn in squares of 150 metres instead of strips across t
 
 These figures show which places are heaviest. Only a real computer shows the frame rate there.
 
+For #27 the windsurfer has a cap, a face and one smooth body. The figure has 18,000 triangles where it had 12,000, about 1% of the whole picture, and takes 85 draw calls where it took 98. The frame rate on a real computer has yet to be measured.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
