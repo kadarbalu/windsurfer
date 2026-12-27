@@ -1,31 +1,41 @@
 import type { Intent } from '../cruise/cruise';
 
-const RETURN_KEY = 'r';
-const DISPLAY_KEY = 'h';
-const GAME_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', RETURN_KEY, DISPLAY_KEY];
+const SAILING_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
 const RADIANS_PER_PIXEL = 0.005;
 
-/** Turns keys into sailing intent or a change of the display, and mouse drags into looking around. */
+/** Turns keys into sailing intent or a change of display or sound, and mouse drags into looking around. */
 export function createControls(
   canvas: HTMLCanvasElement,
-  { look, toggleDisplay }: { look: (yaw: number, pitch: number) => void; toggleDisplay: () => void },
+  {
+    look,
+    toggleDisplay,
+    toggleMute,
+  }: { look: (yaw: number, pitch: number) => void; toggleDisplay: () => void; toggleMute: () => void },
 ) {
   const held = new Set<string>();
   let returning = false;
   let dragging = false;
 
+  /** Keys that do one thing for each press. */
+  const presses = new Map([
+    ['r', () => (returning = true)],
+    ['h', toggleDisplay],
+    ['m', toggleMute],
+  ]);
+
   const nameOf = (event: KeyboardEvent) => event.key.toLowerCase();
 
   addEventListener('keydown', (event) => {
     // Leave browser shortcuts such as Alt+Left alone.
-    if (event.altKey || event.ctrlKey || event.metaKey || !GAME_KEYS.includes(nameOf(event))) return;
-    event.preventDefault();
-    if (nameOf(event) === RETURN_KEY) returning = true;
-    else if (nameOf(event) === DISPLAY_KEY) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const name = nameOf(event);
+    const press = presses.get(name);
+    if (press) {
       // Holding the key down repeats it, which would flicker.
-      if (!event.repeat) toggleDisplay();
-    }
-    else held.add(nameOf(event));
+      if (!event.repeat) press();
+    } else if (SAILING_KEYS.includes(name)) held.add(name);
+    else return;
+    event.preventDefault();
   });
   addEventListener('keyup', (event) => held.delete(nameOf(event)));
   // A key released in another window never reports it.

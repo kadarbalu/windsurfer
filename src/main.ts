@@ -2,6 +2,7 @@ import { createCruise, type CruiseState } from './cruise/cruise';
 import { createControls } from './shell/controls';
 import { createFrameRate } from './shell/frameRate';
 import { createSailingDisplay } from './shell/sailingDisplay';
+import { createSound } from './sound/sound';
 import { createView } from './view/view';
 
 declare global {
@@ -19,7 +20,12 @@ const cruise = createCruise({ seed: Date.now() });
 const view = createView(canvas);
 const frameRate = createFrameRate(canvas);
 const display = createSailingDisplay();
-const controls = createControls(canvas, { look: view.look, toggleDisplay: display.toggle });
+const sound = createSound();
+const controls = createControls(canvas, {
+  look: view.look,
+  toggleDisplay: display.toggle,
+  toggleMute: sound.toggleMute,
+});
 window.game = {
   get state() {
     return cruise.state;
@@ -41,5 +47,6 @@ requestAnimationFrame(function frame(now) {
   cruise.advance(controls.takeIntent(), seconds);
   view.draw(cruise.state, seconds, controls.looking);
   display.update(cruise.state, view.direction);
+  sound.update(cruise.state, seconds);
   requestAnimationFrame(frame);
 });
