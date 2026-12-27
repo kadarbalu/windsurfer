@@ -1,20 +1,25 @@
 import type { Intent } from '../cruise/cruise';
 
-const SAILING_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+const RETURN_KEY = 'r';
+const GAME_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', RETURN_KEY];
 const RADIANS_PER_PIXEL = 0.005;
 
 /** Turns keys into sailing intent, and mouse drags into looking around. */
 export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pitch: number) => void) {
   const held = new Set<string>();
+  let returning = false;
   let dragging = false;
+
+  const nameOf = (event: KeyboardEvent) => event.key.toLowerCase();
 
   addEventListener('keydown', (event) => {
     // Leave browser shortcuts such as Alt+Left alone.
-    if (event.altKey || event.ctrlKey || event.metaKey || !SAILING_KEYS.includes(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || !GAME_KEYS.includes(nameOf(event))) return;
     event.preventDefault();
-    held.add(event.key);
+    if (nameOf(event) === RETURN_KEY) returning = true;
+    else held.add(nameOf(event));
   });
-  addEventListener('keyup', (event) => held.delete(event.key));
+  addEventListener('keyup', (event) => held.delete(nameOf(event)));
   // A key released in another window never reports it.
   addEventListener('blur', () => held.clear());
 
@@ -31,8 +36,15 @@ export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pi
 
   const axis = (negative: string, positive: string) => Number(held.has(positive)) - Number(held.has(negative));
   return {
-    get intent(): Intent {
-      return { steer: axis('ArrowLeft', 'ArrowRight'), sail: axis('ArrowDown', 'ArrowUp') };
+    /** What the player wants now. Taking it uses up a press of the return key. */
+    takeIntent(): Intent {
+      const returnToStart = returning;
+      returning = false;
+      return {
+        steer: axis('arrowleft', 'arrowright'),
+        sail: axis('arrowdown', 'arrowup'),
+        returnToStart,
+      };
     },
     get looking() {
       return dragging;
