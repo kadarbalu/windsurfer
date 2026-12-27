@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { degrees, wrapAngle } from '../angles';
 import { createCruise, type Cruise, type Intent } from './cruise';
 
 const IDLE: Intent = { steer: 0, sail: 0 };
@@ -19,13 +20,11 @@ test('pulling the sail in gets a resting rig moving in side wind', () => {
 });
 
 const LET_OUT: Intent = { steer: 0, sail: -1 };
-const degrees = (n: number) => (n * Math.PI) / 180;
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Steers like a player would, until the rig points at `angle` from the wind (positive: wind over the left side). */
 function turnTo(cruise: Cruise, angle: number, sailIntent = 1) {
   for (let i = 0; i < 60 * 30; i++) {
-    const off = wrap(cruise.state.wind.from + degrees(angle) - cruise.state.heading);
+    const off = wrapAngle(cruise.state.wind.from + degrees(angle) - cruise.state.heading);
     if (Math.abs(off) < degrees(1)) return;
     cruise.advance({ steer: Math.sign(off), sail: sailIntent }, FRAME);
   }

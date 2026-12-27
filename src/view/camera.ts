@@ -10,7 +10,7 @@ const RETURN_SECONDS = 1.5;
 
 /** Follows behind the windsurfer. The player can look around, and it drifts back a while after they let go. */
 export function createChaseCamera() {
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 9000);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
   const target = new THREE.Vector3();
   let followed: number | undefined;
   let yaw = 0;
@@ -19,6 +19,9 @@ export function createChaseCamera() {
 
   return {
     camera,
+    get direction() {
+      return wrapAngle((followed ?? 0) + yaw);
+    },
     /** Turns the view by angles in radians. */
     look(yawBy: number, pitchBy: number) {
       yaw = wrapAngle(yaw + yawBy);

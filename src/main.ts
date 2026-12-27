@@ -5,7 +5,7 @@ import { createView } from './view/view';
 declare global {
   interface Window {
     /** Read-only look at the running cruise, for the browser check. */
-    windsurfer: { readonly state: CruiseState };
+    game: { readonly state: CruiseState; readonly viewDirection: number };
   }
 }
 
@@ -16,9 +16,12 @@ const canvas = document.querySelector('canvas')!;
 const cruise = createCruise({ seed: Date.now() });
 const view = createView(canvas);
 const controls = createControls(canvas, view.look);
-window.windsurfer = {
+window.game = {
   get state() {
     return cruise.state;
+  },
+  get viewDirection() {
+    return view.direction;
   },
 };
 

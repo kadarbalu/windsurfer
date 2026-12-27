@@ -4,10 +4,11 @@ import type { CruiseState } from '../cruise/cruise';
 const POINTS = 70;
 const SPACING = 0.6;
 const STERN = 1;
+const FOAM_SECONDS = 9;
 
 /** The foam trail the board leaves behind. */
 export function createWake(scene: THREE.Scene) {
-  const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number }[] = [];
+  const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
   const acrosses = new Float32Array(POINTS * 2).map((_, i) => (i % 2 ? 1 : -1));
@@ -57,7 +58,8 @@ export function createWake(scene: THREE.Scene) {
   scene.add(mesh);
 
   return {
-    update(state: CruiseState) {
+    update(state: CruiseState, seconds: number) {
+      for (const point of trail) point.age += seconds;
       const forwardX = Math.sin(state.heading);
       const forwardZ = -Math.cos(state.heading);
       const head = {
@@ -66,6 +68,7 @@ export function createWake(scene: THREE.Scene) {
         sideX: -forwardZ,
         sideZ: forwardX,
         strength: Math.min(1, state.speed / 7) * 0.7,
+        age: 0,
       };
       // trail[0] follows the board; the rest stay where they were left.
       trail[0] = head;
@@ -76,7 +79,8 @@ export function createWake(scene: THREE.Scene) {
       }
       for (let i = 0; i < POINTS; i++) {
         const point = trail[Math.min(i, trail.length - 1)]!;
-        const age = i / (POINTS - 1);
+        // Foam fades with time, and in any case before the trail's end.
+        const age = Math.min(1, Math.max(point.age / FOAM_SECONDS, i / (POINTS - 1)));
         const width = 0.14 + age * 0.95;
         positions.set(
           [

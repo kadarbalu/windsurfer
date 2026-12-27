@@ -2,7 +2,23 @@ import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import { SKY_GLSL } from './sky';
 
-const SIZE = 7000;
+const RADIUS = 3500;
+
+/**
+ * A disc of water whose rings are fine near the centre and coarse far away.
+ * One huge flat sheet loses depth precision up close, and the water then covers the board.
+ */
+function createSurface() {
+  const surface = new THREE.RingGeometry(0, 1, 96, 40).rotateX(-Math.PI / 2);
+  const points = surface.getAttribute('position');
+  for (let i = 0; i < points.count; i++) {
+    const reach = Math.hypot(points.getX(i), points.getZ(i));
+    const stretch = RADIUS * reach ** 3;
+    points.setX(i, points.getX(i) * stretch);
+    points.setZ(i, points.getZ(i) * stretch);
+  }
+  return surface;
+}
 
 /** Open water with ripples that travel with the wind. */
 export function createSea(scene: THREE.Scene) {
@@ -11,7 +27,7 @@ export function createSea(scene: THREE.Scene) {
     uDownwind: { value: new THREE.Vector2() },
   };
   const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2),
+    createSurface(),
     new THREE.ShaderMaterial({
       uniforms,
       vertexShader: /* glsl */ `
@@ -80,6 +96,7 @@ export function createSea(scene: THREE.Scene) {
       `,
     }),
   );
+  sea.frustumCulled = false;
   scene.add(sea);
 
   return {

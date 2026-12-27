@@ -9,7 +9,8 @@ export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pi
   let dragging = false;
 
   addEventListener('keydown', (event) => {
-    if (!SAILING_KEYS.includes(event.key)) return;
+    // Leave browser shortcuts such as Alt+Left alone.
+    if (event.altKey || event.ctrlKey || event.metaKey || !SAILING_KEYS.includes(event.key)) return;
     event.preventDefault();
     held.add(event.key);
   });

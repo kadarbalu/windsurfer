@@ -5,6 +5,7 @@ import { Limb } from './limb';
 import { createWindsurfer } from './windsurfer';
 
 const DECK_HEIGHT = 0.12;
+const FLOAT_HEIGHT = 0.05;
 const MAST_FOOT = new THREE.Vector3(0, DECK_HEIGHT, -0.15);
 const MAST_HEIGHT = 4.5;
 const BOOM_HEIGHT = 1.35;
@@ -44,9 +45,9 @@ function createSail() {
   const positions: number[] = [];
   const colours: number[] = [];
   const indices: number[] = [];
-  const main = new THREE.Color(0xff5a36);
-  const band = new THREE.Color(0xffc83d);
-  const window = new THREE.Color(0xcdeff2);
+  const mainColour = new THREE.Color(0xff5a36);
+  const bandColour = new THREE.Color(0xffc83d);
+  const windowColour = new THREE.Color(0xcdeff2);
   for (let row = 0; row <= rows; row++) {
     const up = row / rows;
     const height = 0.25 + up * (MAST_HEIGHT - 0.25);
@@ -55,7 +56,7 @@ function createSail() {
       const back = column / columns;
       const belly = 0.24 * Math.sin(Math.PI * back ** 0.75) * Math.sin(Math.PI * (0.12 + up * 0.8));
       positions.push(belly, height, back * width);
-      const colour = up > 0.2 && up < 0.4 ? window : up > 0.55 && up < 0.7 ? band : main;
+      const colour = up > 0.2 && up < 0.4 ? windowColour : up > 0.55 && up < 0.7 ? bandColour : mainColour;
       colours.push(colour.r, colour.g, colour.b);
       if (row < rows && column < columns) {
         const at = row * (columns + 1) + column;
@@ -74,13 +75,11 @@ function createSail() {
       vertexColors: true,
       side: THREE.DoubleSide,
       roughness: 0.6,
-      emissive: 0xffffff,
-      emissiveIntensity: 0.04,
     }),
   );
 }
 
-/** The board, sail and windsurfer, placed from the state of the cruise. */
+/** The rig with the windsurfer riding it, placed from the state of the cruise. */
 export function createRig(scene: THREE.Scene) {
   const rig = new THREE.Group();
   const swingingSail = new THREE.Group();
@@ -104,7 +103,7 @@ export function createRig(scene: THREE.Scene) {
   return {
     update(state: CruiseState, seconds: number) {
       time += seconds;
-      rig.position.set(state.position.x, 0.03 * Math.sin(time * 1.7), state.position.z);
+      rig.position.set(state.position.x, FLOAT_HEIGHT + 0.03 * Math.sin(time * 1.7), state.position.z);
       rig.rotation.set(0.015 * Math.sin(time * 1.3), -state.heading, 0.02 * Math.sin(time * 1.1), 'YXZ');
 
       // -1 to 1: which side the sail is on, passing smoothly through the middle.
@@ -115,7 +114,7 @@ export function createRig(scene: THREE.Scene) {
       cloth.scale.x = side * (0.35 + 0.65 * pull);
       swingingSail.updateMatrix();
 
-      const letOut = clamp((Math.abs(state.sailAngle) - degrees(45)) / degrees(45), 0, 1);
+      const letOut = 1 - state.sailIn;
       hands.forEach((hand, i) => {
         const alongBoom = 0.5 - 0.2 * letOut + i * (0.42 - 0.12 * letOut);
         hand.set(-side * 0.07, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);

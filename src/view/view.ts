@@ -18,6 +18,10 @@ export function createView(canvas: HTMLCanvasElement) {
 
   return {
     look: chase.look,
+    /** The compass direction the player is looking in, in radians. */
+    get direction() {
+      return chase.direction;
+    },
     resize(width: number, height: number, pixelRatio: number) {
       renderer.setPixelRatio(Math.min(pixelRatio, 2));
       renderer.setSize(width, height, false);
@@ -26,7 +30,7 @@ export function createView(canvas: HTMLCanvasElement) {
     },
     draw(state: CruiseState, seconds: number, looking: boolean) {
       sea.update(state, seconds);
-      wake.update(state);
+      wake.update(state, seconds);
       rig.update(state, seconds);
       chase.update(state, seconds, looking);
       sky.update(chase.camera.position);

@@ -19,6 +19,8 @@ export interface CruiseState {
   readonly heading: number;
   /** Metres per second. */
   readonly speed: number;
+  /** 1 with the sail pulled fully in, 0 with it let right out. */
+  readonly sailIn: number;
   /** How far the sail is swung from the board's centre line. Positive is to the right. */
   readonly sailAngle: number;
   /** `from` is the direction the wind blows from; speed is in metres per second. */
@@ -98,6 +100,7 @@ export function createCruise(_options: { seed: number }): Cruise {
         position: { x: mix(previous.x, current.x), z: mix(previous.z, current.z) },
         heading: wrapAngle(previous.heading + wrapAngle(current.heading - previous.heading) * blend),
         speed: mix(previous.speed, current.speed),
+        sailIn: mix(previous.sailIn, current.sailIn),
         sailAngle: mix(previous.sailAngle, current.sailAngle),
         wind: WIND,
       };
