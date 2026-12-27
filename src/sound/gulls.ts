@@ -37,13 +37,13 @@ export function createGulls(context: BaseAudioContext, output: AudioNode) {
   }
 
   /** A few cries in a row from one gull, the later ones shorter. */
-  function call() {
+  function call(loudness: number) {
     const beak = context.createBiquadFilter();
     beak.type = 'bandpass';
     beak.frequency.value = 1900;
     beak.Q.value = 1.4;
     const farness = context.createGain();
-    farness.gain.value = between(0.06, 0.2);
+    farness.gain.value = between(0.1, 0.2) * loudness;
     const side = context.createStereoPanner();
     side.pan.value = between(-0.8, 0.8);
     beak.connect(farness).connect(side).connect(output);
@@ -61,10 +61,11 @@ export function createGulls(context: BaseAudioContext, output: AudioNode) {
   }
 
   return {
-    update(seconds: number) {
+    /** `loudness` is how much a gull raises its voice to be heard: 1 over still water. */
+    update(seconds: number, loudness: number) {
       quiet -= seconds;
       if (quiet > 0) return;
-      call();
+      call(loudness);
       quiet = between(SHORTEST_QUIET, LONGEST_QUIET);
     },
   };

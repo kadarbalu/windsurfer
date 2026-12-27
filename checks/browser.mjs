@@ -28,6 +28,8 @@ try {
     };
   });
   await page.goto(`file://${pagePath}`);
+  // Browsers don't let this key start sound. It has to come first, because the check's own calls count as a press.
+  await page.keyboard.press('Shift');
   await page.waitForFunction(() => window.game);
 
   const cruise = () => page.evaluate(() => window.game.state);
@@ -111,9 +113,11 @@ try {
   await page.keyboard.down('ArrowUp');
   // It can take most of a minute for a gust to come.
   await page.waitForFunction(() => window.game.state.planing, null, { timeout: 180_000 });
+  const gliding = await loudness(); // The moment before, at the same speed.
   await page.keyboard.up('ArrowUp');
   const planing = await listen(); // The board lifts and the spray flies meanwhile.
-  assert.ok(planing > atRest * 3, `planing is much louder than lying still (${planing} against ${atRest})`);
+  assert.ok(gliding > atRest * 2, `speed is louder than lying still (${gliding} against ${atRest})`);
+  assert.ok(planing > gliding * 1.3, `planing is louder than gliding just as fast (${planing} against ${gliding})`);
   await shoot('planing');
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });

@@ -1,5 +1,6 @@
 import { clamp, smooth } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
+import { PREVAILING_WIND } from '../cruise/wind';
 import { createGulls } from './gulls';
 
 const NOISE_SECONDS = 7;
@@ -8,6 +9,8 @@ const FULL_SPEED = 9;
 /** How quickly the sounds follow the rig, so that nothing starts or stops abruptly. */
 const FOLLOW_SECONDS = 0.25;
 const PLANING_SECONDS = 0.4;
+/** The sounds are adjusted this often. They glide from one setting to the next, so more would not be heard. */
+const ADJUST_SECONDS = 0.1;
 
 /** Even hiss, from which filters shape the wind and the water. */
 function createNoise(context: BaseAudioContext) {
@@ -20,7 +23,7 @@ function createNoise(context: BaseAudioContext) {
 /** The sounds of a cruise, made from filtered noise and simple tones, and played into `output`. */
 export function createSoundscape(context: BaseAudioContext, output: AudioNode) {
   const noise = createNoise(context);
-  // Catches only the loudest peaks, so that the difference between gliding and planing stays.
+  // Lifts everything a little and holds back only the loudest peaks, so that the difference between gliding and planing stays.
   const mix = context.createDynamicsCompressor();
   mix.threshold.value = -8;
   mix.knee.value = 6;
@@ -55,17 +58,18 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode) {
   const lapping = hiss('lowpass', 420, 1.5);
 
   // The lapping comes and goes: two slow waves of loudness that never line up for long.
-  const laps = context.createGain();
-  laps.gain.value = 0;
+  const lappingSwing = context.createGain();
+  lappingSwing.gain.value = 0;
   for (const rate of [0.31, 0.47]) {
     const swing = context.createOscillator();
     swing.frequency.value = rate;
-    swing.connect(laps);
+    swing.connect(lappingSwing);
     swing.start();
   }
-  laps.connect(lapping.volume.gain);
+  lappingSwing.connect(lapping.volume.gain);
 
   const gulls = createGulls(context, mix);
+  let sinceAdjusted = ADJUST_SECONDS;
 
   const glide = (param: AudioParam, value: number, over = FOLLOW_SECONDS) =>
     param.setTargetAtTime(value, context.currentTime, over);
@@ -74,17 +78,22 @@ export function createSoundscape(context: BaseAudioContext, output: AudioNode) {
     /** Lets the sounds follow the cruise. Call it for every frame. */
     update({ speed, wind: { speed: windSpeed }, planing }: CruiseState, seconds: number) {
       const pace = clamp(speed / FULL_SPEED, 0, 1.2);
-      const breeze = windSpeed / 8;
-      glide(wind.volume.gain, (0.05 * breeze + 0.26 * pace ** 1.5) * (planing ? 1.7 : 1), PLANING_SECONDS);
-      glide(wind.filter.frequency, 240 + 420 * pace + (planing ? 160 : 0), PLANING_SECONDS);
-      glide(whistle.volume.gain, 0.3 * pace ** 3 * (planing ? 1.6 : 1), PLANING_SECONDS);
+      const skimming = planing ? 1 : 0;
+      gulls.update(seconds, 1 + 2 * pace + skimming);
+
+      sinceAdjusted += seconds;
+      if (sinceAdjusted < ADJUST_SECONDS) return;
+      sinceAdjusted = 0;
+      const breeze = windSpeed / PREVAILING_WIND.speed;
+      glide(wind.volume.gain, (0.05 * breeze + 0.26 * pace ** 1.5) * (1 + 0.7 * skimming), PLANING_SECONDS);
+      glide(wind.filter.frequency, 240 + 420 * pace + 160 * skimming, PLANING_SECONDS);
+      glide(whistle.volume.gain, 0.3 * pace ** 3 * (1 + 0.6 * skimming), PLANING_SECONDS);
       glide(whistle.filter.frequency, 480 + 480 * pace * breeze);
       glide(rush.volume.gain, 0.1 * smooth(pace));
-      glide(spray.volume.gain, planing ? 0.07 : 0, PLANING_SECONDS);
-      const lap = 0.09 * (1 - 0.5 * smooth(pace));
-      glide(lapping.volume.gain, lap);
-      glide(laps.gain, lap * 0.45);
-      gulls.update(seconds);
+      glide(spray.volume.gain, 0.07 * skimming, PLANING_SECONDS);
+      const lappingVolume = 0.09 * (1 - 0.5 * smooth(pace));
+      glide(lapping.volume.gain, lappingVolume);
+      glide(lappingSwing.gain, lappingVolume * 0.45);
     },
   };
 }

@@ -20,10 +20,13 @@ export function createSound() {
   function resumeOrPause() {
     if (!playing) return;
     if (document.hidden) void playing.context.suspend();
-    else if (playing.context.state !== 'running') void playing.context.resume();
+    // A browser may refuse, and the next press then tries again.
+    else playing.context.resume().catch(() => {});
   }
 
   function wake() {
+    // Browsers don't count some keys, such as Shift and Escape, and warn about sound that starts with them.
+    if (navigator.userActivation?.hasBeenActive === false) return;
     playing ??= start();
     resumeOrPause();
   }
