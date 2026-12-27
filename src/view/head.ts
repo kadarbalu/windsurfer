@@ -14,7 +14,8 @@ const ball = (size: readonly [number, number, number], at: readonly [number, num
 
 /** The face and skull in one shape, which narrows to the chin and tucks in at the neck. */
 function createSkull() {
-  const skull = new THREE.SphereGeometry(1, 28, 20);
+  // Its seam runs down the back, under the hair.
+  const skull = new THREE.SphereGeometry(1, 28, 20, Math.PI / 2);
   const points = skull.getAttribute('position');
   for (let i = 0; i < points.count; i++) {
     const low = Math.max(0, -points.getY(i));

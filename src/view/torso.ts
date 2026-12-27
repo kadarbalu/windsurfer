@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 
-interface TorsoMaterials {
-  readonly shorts: THREE.Material;
-  readonly harness: THREE.Material;
-  readonly shirt: THREE.MeshStandardMaterial;
-  readonly stripe: THREE.MeshStandardMaterial;
-}
+type Cloth = THREE.MeshStandardMaterial;
 
 /** Half the depth and half the width at levels from the hips, at 0, to the base of the neck, at 1. */
 const OUTLINE = [
@@ -21,10 +16,13 @@ const OUTLINE = [
   { level: 1.12, depth: 0.01, width: 0.01 },
 ] as const;
 
+/** The harness sits between these levels. */
+const WAIST = 0.08;
+const RIBS = 0.3;
 /** What the body wears from the hips up, each up to the level given. */
 const CLOTHES = [
-  { top: 0.08, wears: 'shorts' },
-  { top: 0.3, wears: 'harness' },
+  { top: WAIST, wears: 'shorts' },
+  { top: RIBS, wears: 'harness' },
   { top: 0.66, wears: 'shirt' },
   { top: 0.74, wears: 'stripe' },
   { top: 1.12, wears: 'shirt' },
@@ -42,7 +40,7 @@ function sizeAt(level: number) {
   const next = Math.max(1, OUTLINE.findIndex((ring) => ring.level >= level - 1e-6));
   const [below, above] = [OUTLINE[next - 1]!, OUTLINE[next]!];
   const t = THREE.MathUtils.smoothstep(level, below.level, above.level);
-  const padding = level > 0.09 && level < 0.29 ? HARNESS_PADDING : 0;
+  const padding = level > WAIST + ROW / 2 && level < RIBS - ROW / 2 ? HARNESS_PADDING : 0;
   return {
     depth: THREE.MathUtils.lerp(below.depth, above.depth, t) + padding,
     width: THREE.MathUtils.lerp(below.width, above.width, t) + padding,
@@ -80,12 +78,12 @@ function createShape() {
   return shape;
 }
 
-/** The body from the hips to the neck in one smooth shape, with a shirt that ripples in the wind. */
-export function createTorso(materials: TorsoMaterials) {
-  const ripple = { uTime: { value: 0 }, uRipple: { value: RIPPLE } };
-  for (const cloth of [materials.shirt, materials.stripe]) {
+/** The body from the hips to the neck in one smooth shape. Its shirt and stripe are made to ripple in the wind. */
+export function createTorso(cloths: Readonly<Record<'shorts' | 'harness' | 'shirt' | 'stripe', Cloth>>) {
+  const folds = { uTime: { value: 0 }, uRipple: { value: RIPPLE } };
+  for (const cloth of [cloths.shirt, cloths.stripe]) {
     cloth.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, ripple);
+      Object.assign(shader.uniforms, folds);
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -97,7 +95,7 @@ export function createTorso(materials: TorsoMaterials) {
         .replace(
           '#include <beginnormal_vertex>',
           /* glsl */ `#include <beginnormal_vertex>
-          float loose = uRipple * smoothstep(0.3, 0.42, position.y) * (1.0 - smoothstep(0.78, 0.94, position.y));
+          float loose = uRipple * smoothstep(${RIBS.toFixed(2)}, 0.42, position.y) * (1.0 - smoothstep(0.78, 0.94, position.y));
           float fold = position.y * 20.0 + 42.0 * position.z - uTime * 9.0;
           objectNormal -= loose * cos(fold) * vec3(0.0, 20.0, 42.0);`,
         )
@@ -108,9 +106,9 @@ export function createTorso(materials: TorsoMaterials) {
         );
     };
   }
-  const torso = new THREE.Mesh(
+  const body = new THREE.Mesh(
     createShape(),
-    CLOTHES.map(({ wears }) => materials[wears]),
+    CLOTHES.map(({ wears }) => cloths[wears]),
   );
 
   const up = new THREE.Vector3();
@@ -118,7 +116,7 @@ export function createTorso(materials: TorsoMaterials) {
   const forward = new THREE.Vector3();
   const turned = new THREE.Matrix4();
   return {
-    torso,
+    body,
     /** Reaches from the hips to the base of the neck, with the shoulders along the board. */
     stretch(hips: THREE.Vector3, neck: THREE.Vector3) {
       up.subVectors(neck, hips);
@@ -126,14 +124,14 @@ export function createTorso(materials: TorsoMaterials) {
       up.divideScalar(length);
       across.set(0, 0, 1).addScaledVector(up, -up.z).normalize();
       turned.makeBasis(forward.crossVectors(up, across), up, across);
-      torso.position.copy(hips);
-      torso.quaternion.setFromRotationMatrix(turned);
-      torso.scale.y = length;
+      body.position.copy(hips);
+      body.quaternion.setFromRotationMatrix(turned);
+      body.scale.y = length;
     },
     /** `lift` is how far the board is up and planing, from 0 to 1. */
     ripple(time: number, lift: number) {
-      ripple.uTime.value = time;
-      ripple.uRipple.value = RIPPLE + PLANING_RIPPLE * lift;
+      folds.uTime.value = time;
+      folds.uRipple.value = RIPPLE + PLANING_RIPPLE * lift;
     },
   };
 }

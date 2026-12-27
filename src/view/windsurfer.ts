@@ -19,6 +19,7 @@ export function createWindsurfer() {
   const skin = cloth(0xc58457);
   // These take the colours of the sail.
   const shirt = cloth();
+  // Of its own, because the torso makes the shirt ripple.
   const sleeves = cloth();
   const stripe = cloth();
   const cap = cloth();
@@ -42,9 +43,9 @@ export function createWindsurfer() {
   }));
   const neck = limb(0.05, 0.05, skin);
 
-  const { torso, stretch, ripple } = createTorso({ shorts, harness: cloth(0x22262b), shirt, stripe });
+  const torso = createTorso({ shorts, harness: cloth(0x22262b), shirt, stripe });
   const head = createHead({ skin, hair: cloth(0x4a2c1b), cap, brim });
-  figure.add(torso, head);
+  figure.add(torso.body, head);
 
   const point = () => new THREE.Vector3();
   const hips = point();
@@ -105,8 +106,8 @@ export function createWindsurfer() {
         forearm.stretch(elbow, grip);
         hand.stretch(b.copy(grip).add({ x: 0, y: 0, z: -0.035 }), c.copy(grip).add({ x: 0, y: 0, z: 0.035 }));
       }
-      stretch(hips, a.copy(chest).add({ x: 0, y: 0.09, z: 0 }));
-      ripple(time, lift);
+      torso.stretch(hips, a.copy(chest).add({ x: 0, y: 0.09, z: 0 }));
+      torso.ripple(time, lift);
       head.position.copy(chest).add({ x: -windward.x * 0.04, y: 0.285, z: -0.03 });
       neck.stretch(a.copy(chest).add({ x: 0, y: 0.08, z: 0 }), b.copy(head.position).add({ x: 0, y: -0.06, z: 0.01 }));
       // Looking ahead or into the corner, chin a little towards the sail.
