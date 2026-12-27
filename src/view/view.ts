@@ -5,6 +5,7 @@ import { createLand } from './land';
 import { createRig } from './rig';
 import { createSea } from './sea';
 import { createSky, HAZE } from './sky';
+import { createSpray } from './spray';
 import { createWake } from './wake';
 
 /** Pixels drawn per screen pixel at most. More costs a lot on laptops and is hard to see. */
@@ -23,6 +24,7 @@ export function createView(canvas: HTMLCanvasElement) {
   createLand(scene);
   const wake = createWake(scene);
   const rig = createRig(scene);
+  const spray = createSpray(scene);
 
   return {
     look: chase.look,
@@ -44,6 +46,7 @@ export function createView(canvas: HTMLCanvasElement) {
       sea.update(state, seconds);
       wake.update(state, seconds);
       rig.update(state, seconds);
+      spray.update(state, seconds);
       chase.update(state, seconds, looking);
       sky.update(chase.camera.position);
       renderer.render(scene, chase.camera);

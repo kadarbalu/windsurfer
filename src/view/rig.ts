@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, degrees } from '../angles';
-import type { CruiseState } from '../cruise/cruise';
+import { clamp, degrees, easing, wrapAngle } from '../angles';
+import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import { Limb } from './limb';
 import { createWindsurfer } from './windsurfer';
 
@@ -11,6 +11,15 @@ const MAST_HEIGHT = 4.5;
 const BOOM_HEIGHT = 1.35;
 const BOOM_LENGTH = 2.2;
 const FULL_LEAN = degrees(11);
+/** How much further the sail leans while planing. */
+const PLANING_LEAN = degrees(5);
+/** While planing the board rides this much higher, nose up. */
+const PLANING_HEIGHT = 0.17;
+const PLANING_PITCH = degrees(7);
+const LIFT_SECONDS = 0.45;
+/** How far the rig banks into the tightest turn. */
+const FULL_BANK = degrees(9);
+const BANK_SECONDS = 0.3;
 
 /** Paints each corner of a shape by where it is. */
 function paintBy(shape: THREE.BufferGeometry, colourAt: (x: number, y: number, z: number) => THREE.Color) {
@@ -200,18 +209,40 @@ export function createRig(scene: THREE.Scene) {
   const hands = [new THREE.Vector3(), new THREE.Vector3()] as const;
   const windward = new THREE.Vector3();
   let time = 0;
+  /** 0 with the board in the water, 1 with it planing. */
+  let lift = 0;
+  /** How hard the rig is turning: -1 left, 1 right. */
+  let turn = 0;
+  let lastHeading: number | undefined;
 
   return {
     update(state: CruiseState, seconds: number) {
       time += seconds;
-      rig.position.set(state.position.x, FLOAT_HEIGHT + 0.03 * Math.sin(time * 1.7), state.position.z);
-      rig.rotation.set(0.015 * Math.sin(time * 1.3), -state.heading, 0.02 * Math.sin(time * 1.1), 'YXZ');
+      lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
+      const turned = wrapAngle(state.heading - (lastHeading ?? state.heading));
+      lastHeading = state.heading;
+      const turning = seconds > 0 ? clamp(turned / seconds / TURN_RATE, -1, 1) : 0;
+      turn += (turning - turn) * easing(seconds, BANK_SECONDS);
+
+      // Planing, the board skips over the small waves instead of rocking with them.
+      const skipping = lift * (0.6 * Math.sin(time * 11) + 0.4 * Math.sin(time * 17.3));
+      rig.position.set(
+        state.position.x,
+        FLOAT_HEIGHT + 0.03 * Math.sin(time * 1.7) + PLANING_HEIGHT * lift + 0.012 * skipping,
+        state.position.z,
+      );
+      rig.rotation.set(
+        0.015 * Math.sin(time * 1.3) + PLANING_PITCH * lift + 0.006 * skipping,
+        -state.heading,
+        0.02 * Math.sin(time * 1.1) - FULL_BANK * turn,
+        'YXZ',
+      );
 
       // -1 to 1: which side the sail is on, passing smoothly through the middle.
       const side = clamp(state.sailAngle / 0.2, -1, 1);
       const pull = clamp(state.speed / state.wind.speed, 0, 1);
       // Lean the sail and windsurfer against the wind.
-      swingingSail.rotation.set(0, state.sailAngle, side * pull * FULL_LEAN, 'ZYX');
+      swingingSail.rotation.set(0, state.sailAngle, side * (pull * FULL_LEAN + lift * PLANING_LEAN), 'ZYX');
       cloth.scale.x = side * (0.35 + 0.65 * pull);
       swingingSail.updateMatrix();
 
@@ -221,7 +252,7 @@ export function createRig(scene: THREE.Scene) {
         hand.set(-side * 0.22, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
       });
       windward.set(-Math.cos(state.sailAngle) * side, 0, Math.sin(state.sailAngle) * side);
-      windsurfer.pose(hands, windward, pull);
+      windsurfer.pose(hands, windward, { pull, lift, turn });
     },
   };
 }

@@ -32,6 +32,10 @@ _Avoid_: Wind setting, weather
 A short, gentle rise in wind strength.
 _Avoid_: Storm, boost
 
+**Planing**:
+Skimming over the water with the board lifted, once the rig is fast enough.
+_Avoid_: Flying, foiling, turbo
+
 **Loop**:
 One complete trip along the island's whole coast, about ten minutes long.
 _Avoid_: Lap, circuit

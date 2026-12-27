@@ -29,6 +29,8 @@ export interface CruiseState {
   readonly sailIn: number;
   /** How far the sail is swung from the board's centre line. Positive is to the right. */
   readonly sailAngle: number;
+  /** True while the board skims over the water instead of pushing through it. */
+  readonly planing: boolean;
   /** The wind the rig feels now, gusts and shifts included. */
   readonly wind: Wind;
 }
@@ -38,12 +40,19 @@ export interface Cruise {
   advance(intent: Intent, seconds: number): void;
 }
 
-const TURN_RATE = degrees(40);
+/** How fast the rig turns with the steering hard over, in radians per second. */
+export const TURN_RATE = degrees(40);
 const SAIL_HAUL_RATE = 0.8;
 const SPEED_RESPONSE_SECONDS = 2.5;
 const SAIL_SWING_SECONDS = 0.35;
 /** Extra slowing, in m/s², that brings a gliding rig to a real stop. */
 const WATER_DRAG = 0.15;
+/**
+ * Planing begins above the first speed and ends below the second, in m/s. The gap keeps it from flickering.
+ * Straight across the wind it takes a slight gust to begin, and then lasts through the lulls.
+ */
+const PLANING_BEGINS = 7.8;
+const PLANING_ENDS = 6.5;
 
 /** Where a cruise begins, and the heading it begins on. */
 export interface Start extends Point {
@@ -60,6 +69,7 @@ interface Motion {
   readonly speed: number;
   readonly sailIn: number;
   readonly sailAngle: number;
+  readonly planing: boolean;
 }
 
 /** Where the sail settles for a signed angle off the wind: pulled in it works, let out it streams downwind. */
@@ -78,22 +88,24 @@ function step(motion: Motion, intent: Intent, wind: Wind): Motion {
   const offWind = wrapAngle(heading - wind.from);
 
   const target = wind.speed * speedFactor(Math.abs(offWind)) * sailIn;
-  let speed = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
-  if (speed > target) speed = Math.max(target, speed - WATER_DRAG * STEP);
+  let speedBeforeDrag = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
+  if (speedBeforeDrag > target) speedBeforeDrag = Math.max(target, speedBeforeDrag - WATER_DRAG * STEP);
 
   const { position, drag } = slideAlongShore(motion, {
-    x: motion.x + Math.sin(heading) * speed * STEP,
-    z: motion.z - Math.cos(heading) * speed * STEP,
+    x: motion.x + Math.sin(heading) * speedBeforeDrag * STEP,
+    z: motion.z - Math.cos(heading) * speedBeforeDrag * STEP,
   });
+  const speed = speedBeforeDrag * (1 - drag * STEP);
 
   return {
     ...position,
     heading,
-    speed: speed * (1 - drag * STEP),
+    speed,
     sailIn,
     sailAngle:
       motion.sailAngle +
       ((restingSailAngle(offWind, sailIn) - motion.sailAngle) / SAIL_SWING_SECONDS) * STEP,
+    planing: speed > (motion.planing ? PLANING_ENDS : PLANING_BEGINS),
   };
 }
 
@@ -109,6 +121,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
     speed: 0,
     sailIn: 0,
     sailAngle: restingSailAngle(wrapAngle(start.heading - windAt(time).from), 0),
+    planing: false,
   });
   let current = atStart(0);
   let previous = current;
@@ -126,6 +139,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
         speed: mix(previous.speed, current.speed),
         sailIn: mix(previous.sailIn, current.sailIn),
         sailAngle: mix(previous.sailAngle, current.sailAngle),
+        planing: current.planing,
         wind: windAt(Math.max(0, (steps - 1 + blend) * STEP)),
       };
     },
