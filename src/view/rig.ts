@@ -3,7 +3,7 @@ import { clamp, degrees, easing, wrapAngle } from '../angles';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { Limb } from './limb';
-import { panelsOf, SAILS, type SailColours } from './sails';
+import { PANELS, SAILS, type SailColours } from './sails';
 import { createWindsurfer } from './windsurfer';
 
 const DECK_HEIGHT = 0.12;
@@ -126,7 +126,7 @@ function createSail(daylight: Daylight) {
   const corners: number[] = [];
   let bottom = 0;
   // The panels' levels fall on rows, so seams are clean.
-  for (const { top } of panelsOf(SAILS[0]!)) {
+  for (const { top } of PANELS) {
     // Panels don't share corners, so their colours meet in a clean seam.
     const first = positions.length / 3;
     const firstRow = Math.round(bottom * rows);
@@ -171,8 +171,8 @@ function createSail(daylight: Daylight) {
 
   const paint = (chosen: SailColours) => {
     let at = 0;
-    panelsOf(chosen).forEach(({ colour }, i) => {
-      const { r, g, b } = new THREE.Color(colour);
+    PANELS.forEach(({ colourOn }, i) => {
+      const { r, g, b } = new THREE.Color(colourOn(chosen));
       for (const end = at + corners[i]!; at < end; at++) colours.setXYZ(at, r, g, b);
     });
     colours.needsUpdate = true;

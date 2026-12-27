@@ -24,7 +24,7 @@ export interface Intent {
  * Angles are in radians. The heading is clockwise from north, seen from above.
  */
 export interface CruiseState {
-  /** Seconds since the cruise began. Returning to the start doesn't turn it back. */
+  /** Seconds since the simulation began, waiting included. Returning to the start doesn't turn it back. */
   readonly time: number;
   /** Hours from 0 up to 24, on a clock that runs much faster than a real one. */
   readonly timeOfDay: number;

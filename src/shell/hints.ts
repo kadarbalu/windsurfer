@@ -15,6 +15,7 @@ const HINTS = [
 export function createHints() {
   const hints = document.createElement('ul');
   hints.id = 'hints';
+  hints.style.transition = `opacity ${FADE_SECONDS}s`;
   hints.innerHTML = HINTS.map(([key, what]) => `<li><kbd>${key}</kbd> ${what}</li>`).join('');
   document.body.append(hints);
   let shown = 0;

@@ -1,6 +1,6 @@
 const WINDOW_SECONDS = 5;
-/** A gap longer than this means the page was hidden, not slow. */
-const HIDDEN_SECONDS = 1;
+/** A gap longer than this means the page was held up, by its window or the computer, and not slow. */
+const HELD_UP_SECONDS = 1;
 
 /**
  * Shows how smoothly the game runs when the page's address ends in #fps: the average
@@ -28,7 +28,7 @@ export function createFrameRate(canvas: HTMLCanvasElement) {
   return {
     add(seconds: number, triangles: number) {
       if (!readout.isConnected) return;
-      if (seconds > HIDDEN_SECONDS) return startOver();
+      if (seconds > HELD_UP_SECONDS) return startOver();
       frames.push(seconds);
       total += seconds;
       if (total < WINDOW_SECONDS) return;

@@ -61,12 +61,12 @@ try {
   assert.ok(await page.getByRole('radio', { name: 'Bougainvillea' }).isChecked(), 'the arrows choose another sail');
   assert.deepEqual((await cruise()).position, start.position, 'the rig waits behind the title');
   assert.equal(await hints.count(), 0, 'the controls show only once the cruise begins');
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('ArrowUp');
   await hints.waitFor();
   await title.waitFor({ state: 'detached' });
   await shoot('hints');
 
-  await page.keyboard.down('ArrowUp');
+  // Still held since it began the cruise.
   await page.waitForFunction(() => window.game.state.speed > 3, null, { timeout: 60_000 });
   await page.keyboard.up('ArrowUp');
   const sailing = await cruise();
@@ -173,11 +173,11 @@ try {
   assert.deepEqual(problems, [], 'the page runs without errors');
   await page.close();
 
-  const flat = await browser.newPage({ viewport: { width: 960, height: 540 } });
-  flat.on('pageerror', (error) => problems.push(String(error)));
-  await flat.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
-  await flat.goto(`file://${pagePath}`);
-  await flat.getByText("can't show 3D").waitFor({ timeout: 5000 });
+  const pageWithout3D = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  pageWithout3D.on('pageerror', (error) => problems.push(String(error)));
+  await pageWithout3D.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await pageWithout3D.goto(`file://${pagePath}`);
+  await pageWithout3D.getByText("can't show 3D").waitFor({ timeout: 5000 });
   assert.deepEqual(problems, [], 'a browser without 3D gets a message and no errors');
   console.log(`Browser check passed. Screenshots are in ${output}`);
 } finally {

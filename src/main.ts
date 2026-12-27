@@ -1,6 +1,7 @@
 import { createCruise, type CruiseState, type Intent } from './cruise/cruise';
 import { createControls } from './shell/controls';
 import { createFrameRate } from './shell/frameRate';
+import { createHeldKeys } from './shell/keys';
 import { createHints } from './shell/hints';
 import { createSailingDisplay } from './shell/sailingDisplay';
 import { createTitleScreen } from './shell/titleScreen';
@@ -32,6 +33,8 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
   const view = createView(canvas);
   const frameRate = createFrameRate(canvas);
   const sound = createSound();
+  // From the start, so that a key held while the cruise begins counts at once.
+  const held = createHeldKeys();
   window.game = {
     get state() {
       return cruise.state;
@@ -50,7 +53,7 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
   function beginSailing() {
     view.leaveTitle();
     const display = createSailingDisplay();
-    const controls = createControls(canvas, {
+    const controls = createControls(canvas, held, {
       look: view.look,
       toggleDisplay: display.toggle,
       toggleMute: sound.toggleMute,
@@ -58,7 +61,7 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
     return { display, controls, hints: createHints() };
   }
 
-  /** When the last frame was drawn, or undefined if the page was hidden since. */
+  /** When the last frame was drawn, or undefined if none was since the page last showed. */
   let last: number | undefined;
   document.addEventListener('visibilitychange', () => (last = undefined));
   requestAnimationFrame(function frame(now) {

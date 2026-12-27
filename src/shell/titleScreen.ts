@@ -1,15 +1,16 @@
 import { clamp } from '../angles';
-import { panelsOf, type SailColours } from '../view/sails';
+import { PANELS, type SailColours } from '../view/sails';
+import { press } from './keys';
 
-const FADE_MILLISECONDS = 800;
+const FADE_SECONDS = 0.7;
 const NO_3D =
   "This browser can't show 3D graphics, which Windsurfer needs. Try the latest version of Chrome, Edge, Firefox or Safari, and check that graphics acceleration is turned on in its settings.";
 
 /** A small picture of a sail, as wide at each height as the real one looks. */
 function drawSail(sail: SailColours) {
   let bottom = 0;
-  const stripes = panelsOf(sail).map(({ top, colour }) => {
-    const stripe = `<rect y="${100 - top * 100}" width="50" height="${(top - bottom) * 100 + 0.5}" fill="#${colour.toString(16).padStart(6, '0')}" />`;
+  const stripes = PANELS.map(({ top, colourOn }) => {
+    const stripe = `<rect y="${100 - top * 100}" width="50" height="${(top - bottom) * 100 + 0.5}" fill="#${colourOn(sail).toString(16).padStart(6, '0')}" />`;
     bottom = top;
     return stripe;
   });
@@ -50,13 +51,15 @@ export function createTitleScreen() {
       const step = (by: number) => {
         const next = clamp(inputs.findIndex(({ checked }) => checked) + by, 0, sails.length - 1);
         inputs[next]!.checked = true;
+        if (choice.contains(document.activeElement)) inputs[next]!.focus();
         chooseSail(sails[next]!);
       };
       const leave = () => {
         listening.abort();
         screen.inert = true;
+        screen.style.transition = `opacity ${FADE_SECONDS}s`;
         screen.classList.add('leaving');
-        setTimeout(() => screen.remove(), FADE_MILLISECONDS);
+        setTimeout(() => screen.remove(), FADE_SECONDS * 1000);
         begin();
       };
       const presses = new Map([
@@ -68,17 +71,7 @@ export function createTitleScreen() {
         ['arrowup', leave],
         ['m', toggleMute],
       ]);
-      addEventListener(
-        'keydown',
-        (event) => {
-          if (event.altKey || event.ctrlKey || event.metaKey) return;
-          const press = presses.get(event.key.toLowerCase());
-          if (!press) return;
-          event.preventDefault();
-          if (!event.repeat) press();
-        },
-        { signal: listening.signal },
-      );
+      addEventListener('keydown', (event) => press(event, presses), { signal: listening.signal });
       button.addEventListener('click', leave, { signal: listening.signal });
       status.remove();
       choice.hidden = button.hidden = false;
