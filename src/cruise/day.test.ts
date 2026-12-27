@@ -39,3 +39,16 @@ test('returning to the start leaves the time of day alone', () => {
   cruise.advance({ ...IDLE, returnToStart: true }, 1 / 60);
   expect(hoursBetween(before, cruise.state.timeOfDay)).toBeLessThan(0.01);
 });
+
+test('the light and the rig wait for the player to begin', () => {
+  const cruise = createCruise({ seed: 1 });
+  const { position, timeOfDay } = cruise.state;
+  sail(cruise, { ...IDLE, waiting: true }, 300);
+  expect(cruise.state.timeOfDay).toBe(timeOfDay);
+  expect(cruise.state.position).toEqual(position);
+  // The sea and the wind go on, so that nothing jumps when the player begins.
+  expect(cruise.state.time).toBeCloseTo(300, 1);
+  // A day lasts about 20 minutes, so 50 seconds later it is an hour later.
+  sail(cruise, IDLE, 50);
+  expect(cruise.state.timeOfDay - timeOfDay).toBeCloseTo(1, 1);
+});

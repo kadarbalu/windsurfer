@@ -3,6 +3,7 @@ import { clamp, degrees, easing, wrapAngle } from '../angles';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { Limb } from './limb';
+import { PANELS, SAILS, type SailColours } from './sails';
 import { createWindsurfer } from './windsurfer';
 
 const DECK_HEIGHT = 0.12;
@@ -120,22 +121,12 @@ function createSail(daylight: Daylight) {
   const rows = 40;
   const columns = 20;
   const positions: number[] = [];
-  const colours: number[] = [];
   const indices: number[] = [];
-  const coral = new THREE.Color(0xff5a3c);
-  const sunset = new THREE.Color(0xffb02e);
-  const cream = new THREE.Color(0xfff3d6);
-  const film = new THREE.Color(0xbfe9ea);
-  /** The panels from foot to head, each up to the level given. Levels fall on rows, so seams are clean. */
-  const panels = [
-    { top: 0.175, colour: coral },
-    { top: 0.4, colour: film },
-    { top: 0.5, colour: cream },
-    { top: 0.65, colour: sunset },
-    { top: 1, colour: coral },
-  ];
+  /** How many corners each panel has, from the foot up. */
+  const corners: number[] = [];
   let bottom = 0;
-  for (const { top, colour } of panels) {
+  // The panels' levels fall on rows, so seams are clean.
+  for (const { top } of PANELS) {
     // Panels don't share corners, so their colours meet in a clean seam.
     const first = positions.length / 3;
     const firstRow = Math.round(bottom * rows);
@@ -143,18 +134,19 @@ function createSail(daylight: Daylight) {
     for (let row = 0; row <= panelRows; row++) {
       for (let column = 0; column <= columns; column++) {
         positions.push(...sailPoint((firstRow + row) / rows, column / columns).toArray());
-        colours.push(colour.r, colour.g, colour.b);
         if (row < panelRows && column < columns) {
           const at = first + row * (columns + 1) + column;
           indices.push(at, at + 1, at + columns + 1, at + 1, at + columns + 2, at + columns + 1);
         }
       }
     }
+    corners.push(positions.length / 3 - first);
     bottom = top;
   }
   const shape = new THREE.BufferGeometry();
   shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  shape.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  const colours = new THREE.Float32BufferAttribute(new Float32Array(positions.length), 3);
+  shape.setAttribute('color', colours);
   shape.setIndex(indices);
   shape.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
@@ -176,7 +168,17 @@ function createSail(daylight: Daylight) {
     );
     sail.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.011, 5), batten));
   }
-  return sail;
+
+  const paint = (chosen: SailColours) => {
+    let at = 0;
+    PANELS.forEach(({ colourOn }, i) => {
+      const { r, g, b } = new THREE.Color(colourOn(chosen));
+      for (const end = at + corners[i]!; at < end; at++) colours.setXYZ(at, r, g, b);
+    });
+    colours.needsUpdate = true;
+  };
+  paint(SAILS[0]!);
+  return { sail, paint };
 }
 
 /** Two curved arms around the sail, joined at the mast and at the back. */
@@ -199,7 +201,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   const rig = new THREE.Group();
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
-  const cloth = createSail(daylight);
+  const { sail: cloth, paint } = createSail(daylight);
   const carbon = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
   const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const mast = new Limb(0.035, 0.018, carbon).stretch(at(0, 0, 0), at(0, MAST_HEIGHT + 0.04, 0));
@@ -218,6 +220,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   let lastHeading: number | undefined;
 
   return {
+    /** Gives the sail other colours. */
+    paintSail: paint,
     update(state: CruiseState, seconds: number) {
       time += seconds;
       lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
