@@ -13,6 +13,7 @@ Open the page with `#fps` at the end of its address and sail along the beach. Ev
 | 2026-12-27 | #4 | MacBook Air M1 (2020) | not noted | smooth by eye, no figure noted | not noted |
 | 2026-12-27 | #10 | MacBook Air M1 (2020) | not noted | 60 | 18 ms |
 | 2026-12-27 | #12 | MacBook Air M1 (2020) | 1359 × 922, 535,000 triangles | 60 | 18 ms |
+| 2026-12-28 | #27, with #14 | MacBook Air M1 (2020) | not noted | 60 | not noted |
 
 ## What a frame costs
 
@@ -90,7 +91,7 @@ For #14 the plants are drawn in squares of 150 metres instead of strips across t
 
 These figures show which places are heaviest. Only a real computer shows the frame rate there.
 
-For #27 the windsurfer has a cap, a face and one smooth body. The figure has 18,000 triangles where it had 12,000, about 1% of the whole picture, and takes 85 draw calls where it took 98. The frame rate on a real computer has yet to be measured.
+For #27 the windsurfer has a cap, a face and one smooth body. The figure has 18,000 triangles where it had 12,000, about 1% of the whole picture, and takes 85 draw calls where it took 98.
 
 ## On a slower computer
 
