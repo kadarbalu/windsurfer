@@ -1,5 +1,5 @@
 import { island, type Point } from '../cruise/island';
-import { createRandom } from '../random';
+import { createRandom, type Random } from '../random';
 import {
   createBoulder, createBush, createCypress, createOlive, createParasol, createPine,
 } from './plants';
@@ -11,10 +11,8 @@ import { villageAt } from './village';
 const STRETCH = { west: -880, east: 890, north: -110, south: 260 };
 /** Around the pine coves the woods close in. */
 const COVES = [{ x: -495, z: 76, reach: 95 }, { x: -760, z: 5, reach: 85 }];
-/** Plants keep this far from the middle of a building. */
+/** Plants keep this many metres from the middle of a building. */
 const BUILDING_ROOM = 7.5;
-
-type Random = () => number;
 
 const isNear = (x: number, z: number, place: Point, reach: number) => Math.hypot(x - place.x, z - place.z) < reach;
 
@@ -36,7 +34,7 @@ function scatter(random: Random, spacing: number, sizeAt: (x: number, y: number,
   return spots;
 }
 
-/** Everything that grows on the finished coast, around the buildings and among the olive trees given. */
+/** Everything that grows or lies on the finished coast, around the buildings and among the olive trees given. */
 export function createPlanting(buildings: readonly Point[], olives: readonly Spot[]) {
   const random = createRandom(11);
   const beach = island.landmarks.find(({ name }) => name === 'Sandy beach')!;
@@ -55,7 +53,7 @@ export function createPlanting(buildings: readonly Point[], olives: readonly Spo
     return buildings.some((building) => isNear(x, z, building, BUILDING_ROOM)) ? 0 : 0.3;
   };
   const isPaved = (x: number, z: number, inland: number) =>
-    x > island.quay.west && x < island.quay.east && z > 0 && inland < 15;
+    x > island.quay.west && x < island.quay.east && z > 0 && inland < island.quay.depth + island.quay.slope;
 
   const pines = scatter(random, 11, (x, y, z, inland) =>
     inland > (isCove(x, z) ? 8 : 14) && y > 1.2 && !isBeach(x, y) && !isPaved(x, z, inland) &&
@@ -91,6 +89,7 @@ export function createPlanting(buildings: readonly Point[], olives: readonly Spo
   });
 
   const share = <T>(all: readonly T[], part: number, parts: number) => all.filter((_, i) => i % parts === part);
+  // The last number of each only has to differ, so that no two kinds share their shapes and turns.
   return [
     ...[0, 1].flatMap((i) => plantAlong(createPine, share([...pines, ...covePines], i, 2), 100 + i)),
     ...plantAlong(createCypress, cypresses, 200),

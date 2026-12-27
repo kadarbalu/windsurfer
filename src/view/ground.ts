@@ -51,6 +51,7 @@ function createSurface() {
 /** Sand by the water, grass above it, scrub on the hills and layered limestone where it is steep. */
 const GROUND_GLSL = /* glsl */ `
   ${NOISE_GLSL}
+  // How much the ground is paved is in uses.x, and how much it is tilled in uses.y.
   vec3 groundColour(vec3 p, vec3 normal, vec2 uses) {
     float broad = noise(p.xz * 0.035);
     float patchy = noise(p.xz * 0.16 + 5.0);

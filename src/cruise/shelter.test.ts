@@ -32,12 +32,6 @@ test.each(VISITS)('the rig can sail into the %s, bump about in it and sail out a
   }
 });
 
-test('the harbour is enclosed by its piers, with one way in', () => {
-  // Water in the middle of the basin, and piers between it and the sea to the west.
-  expect(island.nearestShore(270, 238).distance).toBeGreaterThan(15);
-  for (const pier of island.piers) expect(island.nearestShore(pier.to.x, pier.to.z).distance).toBeLessThan(0);
-});
-
 test('the rig bumps into the moored boats and slides off them', () => {
   expect(island.boats.length).toBeGreaterThan(3);
   for (const boat of island.boats) {

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
+import type { Random } from '../random';
 import { shade } from './shapes';
-
-type Random = () => number;
 
 /** Parts of a building. It stands on the origin and its front faces south (towards positive z). */
 export interface Building {
@@ -10,16 +9,18 @@ export interface Building {
   readonly litPanes: THREE.BufferGeometry[];
 }
 
+/** In metres, apart from the number of storeys. */
 export interface HouseSize {
   readonly width: number;
   readonly depth: number;
   readonly storeys: number;
 }
 
-const STOREY = 3;
+/** Metres from one floor to the next. */
+export const STOREY = 3;
 /** Walls reach this far below the ground at the door, because the ground falls away in front. */
 const FOUNDATION = 4;
-const GLASS = 0x34505f;
+export const GLASS = 0x34505f;
 const TILES = [0xa94f33, 0xda8a5c] as const;
 
 const box = (width: number, height: number, depth: number, x: number, y: number, z: number) =>
@@ -41,7 +42,7 @@ function createTiledRoof(width: number, depth: number, rise: number, y: number) 
   return shade(roof.translate(0, 0, -width / 2).rotateY(Math.PI / 2).translate(0, y, 0), ...TILES);
 }
 
-/** A window with a sill and shutters, facing south. */
+/** A window with shutters, facing south. */
 function createWindow(shutters: number, x: number, y: number, z: number, turn = 0) {
   const place = (shape: THREE.BufferGeometry) => shape.rotateY(turn);
   return {
@@ -74,14 +75,15 @@ export function createHouse(random: Random, { width, depth, storeys }: HouseSize
   }
   walls.push(shade(box(0.7, 1.5, 0.7, width * 0.28, height + 0.6, -depth * 0.12), wall));
 
-  const doorAt = Math.floor(random() * Math.max(1, Math.floor(width / 2.4)));
+  /** Doors and windows side by side on each storey. */
+  const across = Math.floor(width / 2.4);
+  const doorAt = Math.floor(random() * across);
   const addWindow = (x: number, y: number, z: number, turn: number) => {
     const { pane, frame } = createWindow(shutters, x, y, z, turn);
     if (random() < 0.42) litPanes.push(pane);
     else walls.push(shade(pane, GLASS));
     walls.push(...frame);
   };
-  const across = Math.floor(width / 2.4);
   for (let storey = 0; storey < storeys; storey++) {
     const y = storey * STOREY + 1.75;
     for (let i = 0; i < across; i++) {
@@ -111,7 +113,7 @@ export function createAwning(width: number, cloth: number) {
     const stripe = new THREE.BoxGeometry(width / stripes, 0.08, 2.7).rotateX(0.24).translate(x, 2.55, 1.25);
     return shade(stripe, i % 2 ? 0xfbf3e2 : cloth);
   });
-  const posts = [-1, 1].map((side) => shade(box(0.1, 2.3, 0.1, side * (width / 2 - 0.15), 0, 2.4), 0xf3ead8));
+  const posts = [-1, 1].map((side) => shade(box(0.1, 2.9, 0.1, side * (width / 2 - 0.15), -0.6, 2.4), 0xf3ead8));
   return [...roof, ...posts];
 }
 

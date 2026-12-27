@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRandom } from '../random';
+import { createRandom, type Random } from '../random';
 import type { Detail } from './plants';
 import { PAINTED } from './shapes';
 
@@ -11,8 +11,6 @@ export interface Spot {
   /** 1 is the size the shape was made at. */
   readonly size: number;
 }
-
-type Random = () => number;
 
 /** From this far away, in metres, plants are drawn with fewer faces. */
 const FAR = 330;
@@ -52,12 +50,12 @@ export function plantAlong(
   }
   return [...pieces].map(([piece, members]) => {
     const middle = new THREE.Box3().setFromPoints(members.map(({ x, y, z }) => new THREE.Vector3(x, y, z))).getCenter(new THREE.Vector3());
-    const own = seed + piece * 101 + 5000;
+    const pieceSeed = seed + piece * 101;
     const drawn = new THREE.LOD();
     drawn.position.copy(middle);
     (['near', 'far'] as const).forEach((detail) => {
       // The same random numbers for both, so that little changes when one takes over from the other.
-      const copies = copyTo(shapeOf(createRandom(own), detail), members, middle, own);
+      const copies = copyTo(shapeOf(createRandom(pieceSeed), detail), members, middle, pieceSeed);
       drawn.addLevel(copies, detail === 'near' ? 0 : FAR, HYSTERESIS);
     });
     return drawn;

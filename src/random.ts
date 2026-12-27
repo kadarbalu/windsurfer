@@ -1,5 +1,8 @@
+/** Gives another number from 0 up to 1 each time it is called. */
+export type Random = () => number;
+
 /** Random numbers from 0 to 1 that come out the same on every visit. */
-export function createRandom(seed: number) {
+export function createRandom(seed: number): Random {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

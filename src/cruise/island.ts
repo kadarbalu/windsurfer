@@ -66,8 +66,11 @@ const PIERS: readonly Pier[] = [
   { from: { x: 330, z: 206 }, to: { x: 330, z: 256 }, halfWidth: 2, height: 1.5 },
 ];
 
-/** The paved front of the village: level ground that drops straight into the harbour. */
-const QUAY = { west: 172, east: 346, depth: 9, height: 1.45 };
+/**
+ * The paved front of the village: level ground, `depth` metres wide, that drops straight
+ * into the harbour. Over `slope` more metres it passes into the wild ground behind it.
+ */
+const QUAY = { west: 172, east: 346, depth: 9, height: 1.45, slope: 6 };
 
 export interface Boat extends Point {
   /** Where the bow points, in radians clockwise from north. */
@@ -244,7 +247,7 @@ function landHeight(x: number, z: number, inland: number) {
   const deepInland = smooth(inland / 125);
   const wild = Math.max(shoreHeight(x, z) * smooth(inland / 14) * (1 - deepInland) + hills * deepInland, inland * 0.05);
   const onQuay =
-    smooth((x - QUAY.west) / 8) * smooth((QUAY.east - x) / 8) * (1 - smooth((inland - QUAY.depth) / 6));
+    smooth((x - QUAY.west) / 8) * smooth((QUAY.east - x) / 8) * (1 - smooth((inland - QUAY.depth) / QUAY.slope));
   return wild + (QUAY.height - wild) * onQuay;
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLASS } from './houses';
 import { createRibbon, shade } from './shapes';
 
 export interface BoatStyle {
@@ -64,7 +65,7 @@ export function createBoat({ length, halfWidth, hull, trim, kind }: BoatStyle) {
     deck,
     shade(new THREE.BoxGeometry(1.15, 1.35, 1.4).translate(0, deckHeight + 0.65, 1), 0xf6efe0, 0xfffaf0),
     shade(new THREE.BoxGeometry(1.4, 0.1, 1.75).translate(0, deckHeight + 1.37, 1), trim),
-    shade(new THREE.BoxGeometry(0.85, 0.5, 0.04).translate(0, deckHeight + 0.95, 0.29), 0x34505f),
+    shade(new THREE.BoxGeometry(0.85, 0.5, 0.04).translate(0, deckHeight + 0.95, 0.29), GLASS),
     shade(new THREE.CylinderGeometry(0.05, 0.07, 3, 5).translate(0, deckHeight + 1.5, -0.6), ...WOOD),
     shade(new THREE.BoxGeometry(0.7, 0.35, 0.8).translate(0.1, deckHeight + 0.17, -1.4), 0x4f9aa8),
   ];

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
+import type { Random } from '../random';
 import { createLump, join, shade } from './shapes';
-
-type Random = () => number;
 
 /** How finely a plant is modelled: `far` ones stand hundreds of metres away. */
 export type Detail = 'near' | 'far';

@@ -3,10 +3,11 @@ import { smooth } from '../angles';
 import { island, type Point } from '../cruise/island';
 import { createRandom } from '../random';
 import { createHouse } from './houses';
-import { facing, firstNorthOf } from './placing';
+import { facing, firstNorthOf, put } from './placing';
 import type { Spot } from './scattering';
 import { createRibbon, shade } from './shapes';
 
+/** How far the terraces reach along the hill that the island definition raises for them, in metres. */
 const WEST = 555;
 const EAST = 748;
 /** The ground height at the foot of the lowest wall, and from each wall's foot to the next. */
@@ -14,6 +15,7 @@ const LOWEST = 8;
 const RISE = 3;
 const WALLS = 11;
 const WALL_HEIGHT = 1.8;
+/** Metres between the points that a wall is drawn through. */
 const COLUMN = 3;
 /** All of this hill's coast lies north of this. */
 const SOUTH = 235;
@@ -77,9 +79,8 @@ export function createTerraces() {
       const at = { x: farm.x, z: front.z - 5 };
       const turn = facing(at, island.nearestCoast(at.x, at.z).point);
       const house = createHouse(random, { width: 11, depth: 7, storeys: 2 }, 0xe8d3a8, 0x4d8c74);
-      for (const part of [...house.walls, ...house.litPanes]) part.rotateY(turn).translate(at.x, top, at.z);
-      shapes.push(...house.walls);
-      litPanes.push(...house.litPanes);
+      shapes.push(...put(house.walls, at, top, turn));
+      litPanes.push(...put(house.litPanes, at, top, turn));
     }
   }
   return { shapes, litPanes, olives };

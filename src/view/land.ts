@@ -4,7 +4,7 @@ import { createBoat } from './boats';
 import { createGround } from './ground';
 import { createHarbour } from './harbour';
 import { createLamplight } from './lamplight';
-import { inlandOfSouthCoast } from './placing';
+import { inlandOfSouthCoast, put } from './placing';
 import { createPlanting } from './planting';
 import { createPainted } from './shapes';
 import { createTerraces } from './terraces';
@@ -60,7 +60,7 @@ function createMarker(name: string, x: number, z: number) {
   return [post, label];
 }
 
-/** Rowing boats pulled up on the sand of the pine coves, on land that already stops the rig. */
+/** Rowing boats pulled up on the sand of the pine cove, on land that already stops the rig. */
 function createBeachedBoats() {
   const boats = [
     { x: -492, inland: 4.2, turn: 0.5, hull: 0x2f7fb0, trim: 0xf7f1e3 },
@@ -69,7 +69,7 @@ function createBeachedBoats() {
   return boats.flatMap(({ x, inland, turn, hull, trim }) => {
     const at = inlandOfSouthCoast(x, inland);
     const boat = createBoat({ length: 4.8, halfWidth: 0.95, hull, trim, kind: 'rowing' });
-    return boat.map((part) => part.rotateY(turn).translate(at.x, island.elevationAt(at.x, at.z) + 0.25, at.z));
+    return put(boat, at, island.elevationAt(at.x, at.z) + 0.25, turn);
   });
 }
 
@@ -80,7 +80,7 @@ export function createLand(scene: THREE.Scene) {
   const village = createVillage();
   const harbour = createHarbour();
   const terraces = createTerraces();
-  const lamplight = createLamplight([...village.litPanes, ...terraces.litPanes], harbour.lamps, island.quay.height);
+  const lamplight = createLamplight([...village.litPanes, ...terraces.litPanes], harbour.lamps, harbour.pavingHeight);
   scene.add(
     createGround(),
     ...archway,

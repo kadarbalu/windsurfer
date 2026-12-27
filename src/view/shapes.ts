@@ -61,8 +61,8 @@ export function createRibbon(upper: readonly THREE.Vector3Like[], lower: readonl
 export const PAINTED = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
 
 /** One mesh of many painted shapes, casting and catching shadows. */
-export function createPainted(shapes: THREE.BufferGeometry[], material: THREE.Material = PAINTED) {
-  const mesh = new THREE.Mesh(join(...shapes), material);
+export function createPainted(shapes: THREE.BufferGeometry[]) {
+  const mesh = new THREE.Mesh(join(...shapes), PAINTED);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }

@@ -2,8 +2,8 @@ import type * as THREE from 'three';
 import { smooth } from '../angles';
 import { island, type Point } from '../cruise/island';
 import { createRandom } from '../random';
-import { createAwning, createChurch, createHouse, type Building } from './houses';
-import { facing, inlandOfSouthCoast } from './placing';
+import { createAwning, createChurch, createHouse, STOREY, type Building } from './houses';
+import { facing, inlandOfSouthCoast, put } from './placing';
 import { createBougainvillea } from './plants';
 
 /** The village climbs the slope above the harbour in rows, each shorter than the one below. */
@@ -27,12 +27,6 @@ export function villageAt(x: number, z: number, inland: number) {
   if (z < 0) return 0;
   const halfWidth = 96 - Math.max(0, inland - 25) * 0.9;
   return smooth((halfWidth - Math.abs(x - MIDDLE)) / 14) * smooth((96 - inland) / 14);
-}
-
-/** Moves the parts of a building from the origin to their place. */
-function put(parts: readonly THREE.BufferGeometry[], { x, z }: Point, height: number, turn: number) {
-  for (const part of parts) part.rotateY(turn).translate(x, height, z);
-  return parts;
 }
 
 /** The white village: its walls and roofs, the windows that light up, and where its buildings stand. */
@@ -64,7 +58,12 @@ export function createVillage() {
       const size = { width, depth: 6 + random() * 1.6, storeys: random() < (row === 0 ? 0.7 : 0.4) ? 2 : 1 };
       const turn = seaward(at) + (random() - 0.5) * 0.16;
       const front = { x: at.x + Math.sin(turn) * (size.depth / 2), z: at.z + Math.cos(turn) * (size.depth / 2) };
-      const floor = island.elevationAt(front.x, front.z) + 0.15;
+      const back = { x: 2 * at.x - front.x, z: 2 * at.z - front.z };
+      // Level with the ground at the door, unless the slope behind would then reach the roof.
+      const floor = Math.max(
+        island.elevationAt(front.x, front.z) + 0.15,
+        island.elevationAt(back.x, back.z) - size.storeys * STOREY + 0.6,
+      );
       add(createHouse(random, size, pick(WALLS), pick(SHUTTERS)), at, floor, turn);
       if (row === 0 && random() < 0.45) {
         walls.push(...put(createAwning(width * 0.85, pick(AWNINGS)), front, floor - 0.1, turn));

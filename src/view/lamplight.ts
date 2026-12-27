@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Daylight } from './daylight';
+import { GLASS } from './houses';
 import { join, shade } from './shapes';
 
 const WARM = 0xffc46b;
@@ -20,10 +21,10 @@ function createGlowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** The windows and street lamps that light up at dusk. `lamps` are the places of the bulbs. */
+/** The windows and street lamps that light up at dusk. `lamps` are the places of the bulbs, and `ground` is the height they shine on. */
 export function createLamplight(panes: THREE.BufferGeometry[], lamps: readonly THREE.Vector3Like[], ground: number) {
   const glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: WARM });
-  const windows = new THREE.Mesh(join(...panes.map((pane) => shade(pane, 0x34505f))), glass);
+  const windows = new THREE.Mesh(join(...panes.map((pane) => shade(pane, GLASS))), glass);
   const bulbMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: WARM });
   const bulbs = new THREE.Mesh(
     join(...lamps.map(({ x, y, z }) => shade(new THREE.IcosahedronGeometry(0.2, 1).translate(x, y, z), 0xf2e8d2))),
@@ -38,7 +39,7 @@ export function createLamplight(panes: THREE.BufferGeometry[], lamps: readonly T
   );
   const pools = new THREE.Mesh(
     mergeGeometries(
-      lamps.map(({ x, z }) => new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(x, ground + 0.06, z)),
+      lamps.map(({ x, z }) => new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2).translate(x, ground, z)),
     ),
     new THREE.MeshBasicMaterial(shine),
   );

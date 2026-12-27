@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import { island, type Point } from '../cruise/island';
 
 /** Metres between tries. Nothing looked for here is reached and left again within this. */
@@ -28,3 +29,9 @@ export function inlandOfSouthCoast(x: number, metres: number): Point {
 
 /** The turn that makes a shape built to face south look towards a point. */
 export const facing = (from: Point, towards: Point) => Math.atan2(towards.x - from.x, towards.z - from.z);
+
+/** Turns the parts of something built on the origin, and moves them to their place. */
+export function put(parts: readonly THREE.BufferGeometry[], { x, z }: Point, height: number, turn: number) {
+  for (const part of parts) part.rotateY(turn).translate(x, height, z);
+  return parts;
+}
