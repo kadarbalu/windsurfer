@@ -66,6 +66,42 @@ const PIERS: readonly Pier[] = [
   { from: { x: 330, z: 206 }, to: { x: 330, z: 256 }, halfWidth: 2, height: 1.5 },
 ];
 
+/**
+ * The paved front of the village: level ground, `depth` metres wide, that drops straight
+ * into the harbour. Over `slope` more metres it passes into the wild ground behind it.
+ */
+const QUAY = { west: 172, east: 346, depth: 9, height: 1.45, slope: 6 };
+
+export interface Boat extends Point {
+  /** Where the bow points, in radians clockwise from north. */
+  readonly heading: number;
+  readonly length: number;
+  readonly halfWidth: number;
+}
+
+/** A boat moored alongside a pier, `along` metres from its start, on its left or right side. */
+function moor(pier: Pier, along: number, side: 'left' | 'right'): Boat {
+  const [length, halfWidth, gap] = [6.4, 1.2, 0.35];
+  const heading = Math.atan2(pier.to.x - pier.from.x, pier.from.z - pier.to.z);
+  const aside = (pier.halfWidth + gap + halfWidth) * (side === 'right' ? 1 : -1);
+  return {
+    x: pier.from.x + Math.sin(heading) * along + Math.cos(heading) * aside,
+    z: pier.from.z - Math.cos(heading) * along + Math.sin(heading) * aside,
+    heading,
+    length,
+    halfWidth,
+  };
+}
+
+const BOATS: readonly Boat[] = [
+  moor(PIERS[0]!, 34, 'left'),
+  moor(PIERS[0]!, 45, 'left'),
+  moor(PIERS[0]!, 63, 'left'),
+  moor(PIERS[1]!, 26, 'left'),
+  moor(PIERS[2]!, 24, 'right'),
+  moor(PIERS[2]!, 40, 'right'),
+];
+
 const LANDMARKS: readonly Landmark[] = [
   { name: 'Sandy beach', x: -130, z: 157 },
   { name: 'Village', x: 270, z: 192 },
@@ -155,15 +191,29 @@ const nearestRock = (x: number, z: number, rock: Rock) => nearestRound(x, z, roc
 const nearestPier = (x: number, z: number, pier: Pier) =>
   nearestRound(x, z, nearestOnSegment(x, z, pier.from, pier.to), pier.halfWidth);
 
+const closer = (a: NearestShore, b: NearestShore) => (b.distance < a.distance ? b : a);
+
 const ROCKS = [ARCH.pillar, ...ISLETS];
 
+function nearestLand(x: number, z: number, coast = nearestCoast(x, z)): NearestShore {
+  let nearest = coast;
+  for (const rock of ROCKS) nearest = closer(nearest, nearestRock(x, z, rock));
+  for (const pier of PIERS) nearest = closer(nearest, nearestPier(x, z, pier));
+  return nearest;
+}
+
+/** Each boat's middle line, from which its sides are half its width away. */
+const KEELS = BOATS.map(({ x, z, heading, length, halfWidth }) => {
+  const reach = length / 2 - halfWidth;
+  const end = (way: number) => ({ x: x + Math.sin(heading) * reach * way, z: z - Math.cos(heading) * reach * way });
+  return { from: end(-1), to: end(1), halfWidth };
+});
+
 function nearestShore(x: number, z: number): NearestShore {
-  let nearest = nearestCoast(x, z);
-  const consider = (candidate: NearestShore) => {
-    if (candidate.distance < nearest.distance) nearest = candidate;
-  };
-  for (const rock of ROCKS) consider(nearestRock(x, z, rock));
-  for (const pier of PIERS) consider(nearestPier(x, z, pier));
+  let nearest = nearestLand(x, z);
+  for (const { from, to, halfWidth } of KEELS) {
+    nearest = closer(nearest, nearestRound(x, z, nearestOnSegment(x, z, from, to), halfWidth));
+  }
   return nearest;
 }
 
@@ -171,19 +221,34 @@ function nearestShore(x: number, z: number): NearestShore {
 const near = (x: number, z: number, place: Point, reachX: number, reachZ = reachX) =>
   Math.exp(-(((x - place.x) / reachX) ** 2) - ((z - place.z) / reachZ) ** 2);
 
-/** Height of the land's edge: low at the beach and village, high along the open side. */
+/** Places where the land's edge is low and sandy, and how far that reaches. */
+const LOW_SHORES = [
+  { x: -130, z: 166, reach: 130 },
+  { x: 260, z: 205, reach: 120 },
+  { x: -495, z: 98, reach: 38 },
+  { x: -772, z: 4, reach: 36 },
+];
+
+/** Height of the land's edge: low at the beach, village and coves, high along the open side. */
 function shoreHeight(x: number, z: number) {
   const high =
     5 + 38 * near(x, z, { x: 260, z: -205 }, 330, 110) + 16 * near(x, z, { x: -500, z: -212 }, 330, 100);
-  const low = Math.max(near(x, z, { x: -130, z: 166 }, 130), near(x, z, { x: 260, z: 205 }, 120));
+  const low = Math.max(...LOW_SHORES.map((shore) => near(x, z, shore, shore.reach)));
   return 0.8 + high * (1 - low);
 }
 
 function landHeight(x: number, z: number, inland: number) {
   const hills =
-    6 + 110 * near(x, z, { x: 120, z: -30 }, 330, 130) + 70 * near(x, z, { x: -470, z: -30 }, 230, 120);
+    6 +
+    110 * near(x, z, { x: 120, z: -30 }, 330, 130) +
+    70 * near(x, z, { x: -470, z: -30 }, 230, 120) +
+    // The hill that carries the olive terraces.
+    40 * near(x, z, { x: 650, z: 10 }, 150, 100);
   const deepInland = smooth(inland / 125);
-  return Math.max(shoreHeight(x, z) * smooth(inland / 14) * (1 - deepInland) + hills * deepInland, inland * 0.05);
+  const wild = Math.max(shoreHeight(x, z) * smooth(inland / 14) * (1 - deepInland) + hills * deepInland, inland * 0.05);
+  const onQuay =
+    smooth((x - QUAY.west) / 8) * smooth((QUAY.east - x) / 8) * (1 - smooth((inland - QUAY.depth) / QUAY.slope));
+  return wild + (QUAY.height - wild) * onQuay;
 }
 
 function waterDepth(x: number, z: number, offshore: number) {
@@ -193,11 +258,11 @@ function waterDepth(x: number, z: number, offshore: number) {
 
 /** Metres above the sea for land, below zero for the sea bed. */
 function elevationAt(x: number, z: number): number {
-  const shore = nearestShore(x, z);
-  if (shore.distance >= 0) return -waterDepth(x, z, shore.distance);
+  const coast = nearestCoast(x, z);
+  const offshore = nearestLand(x, z, coast).distance;
+  if (offshore >= 0) return -waterDepth(x, z, offshore);
   let height = 0;
-  const coast = nearestCoast(x, z).distance;
-  if (coast < 0) height = landHeight(x, z, -coast);
+  if (coast.distance < 0) height = landHeight(x, z, -coast.distance);
   for (const rock of ROCKS) {
     const inside = -nearestRock(x, z, rock).distance;
     if (inside > 0) height = Math.max(height, rock.height * smooth(inside / (rock.radius * 0.6)));
@@ -213,11 +278,17 @@ export const island = {
   start: START,
   landmarks: LANDMARKS,
   piers: PIERS,
+  quay: QUAY,
+  /** The boats moored in the harbour. */
+  boats: BOATS,
   arch: ARCH,
   /** The box that holds all the land. */
   bounds: { west: -880, east: 1060, north: -285, south: 280 },
+  /** The nearest edge of anything that stops the rig, moored boats included. */
   nearestShore,
-  /** Like `nearestShore`, but for the main island alone, without piers, islets and the arch's pillar. */
+  /** Like `nearestShore`, but for land alone, without the boats. */
+  nearestLand: (x: number, z: number) => nearestLand(x, z),
+  /** Like `nearestLand`, but for the main island alone, without piers, islets and the arch's pillar. */
   nearestCoast,
   elevationAt,
 };

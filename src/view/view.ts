@@ -24,7 +24,7 @@ export function createView(canvas: HTMLCanvasElement) {
   const sky = createSky(scene, daylight);
   const swell = createDrawnSwell(createWaterChart());
   const sea = createSea(scene, swell, daylight);
-  createLand(scene);
+  const land = createLand(scene);
   const wake = createWake(scene, swell, daylight);
   const rig = createRig(scene, daylight);
   const spray = createSpray(scene, daylight);
@@ -47,6 +47,7 @@ export function createView(canvas: HTMLCanvasElement) {
     },
     draw(state: CruiseState, seconds: number, looking: boolean) {
       daylight.update(state);
+      land.update(daylight);
       swell.update(state);
       sea.update(state, seconds);
       wake.update(state, seconds);

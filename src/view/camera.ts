@@ -14,22 +14,31 @@ const RETURN_SECONDS = 1.5;
 /** How far the camera stays above land and still water, in metres. Over swell it is always higher than this. */
 const HEADROOM = 1;
 const GROUND_MARGIN = 4;
+/** How far above land the line from the camera to the windsurfer stays, in metres. */
+const SIGHT_ROOM = 0.3;
 const BACK_OFF_SECONDS = 0.8;
 
-/** The highest ground at or just around a point, because the drawn land can bulge above its true height. */
-function groundAround(x: number, z: number) {
-  const spots = [[0, 0], [GROUND_MARGIN, 0], [-GROUND_MARGIN, 0], [0, GROUND_MARGIN], [0, -GROUND_MARGIN]] as const;
+/** The highest ground at or this near to a point, because the drawn land can bulge above its true height. */
+function groundAround(x: number, z: number, margin: number) {
+  const spots = [[0, 0], [margin, 0], [-margin, 0], [0, margin], [0, -margin]] as const;
   return Math.max(0, ...spots.map(([dx, dz]) => island.elevationAt(x + dx, z + dz)));
 }
 
-/** The longest clear reach from `target` along `direction`, up to `DISTANCE`, that stays above land and water. */
+/**
+ * The longest reach from `target` along `direction`, up to `DISTANCE`, that ends well above land and water.
+ * The view back to `target` may pass over something low, such as a quay, but not through land.
+ */
 function clearReach(target: THREE.Vector3, direction: THREE.Vector3) {
-  const isClear = (reach: number) =>
-    target.y + direction.y * reach >
-    groundAround(target.x + direction.x * reach, target.z + direction.z * reach) + HEADROOM;
-  let reach = 0;
-  while (reach < DISTANCE && isClear(reach + 0.25)) reach += 0.25;
-  return reach;
+  let clear = 0;
+  for (let reach = 0.25; reach <= DISTANCE; reach += 0.25) {
+    const x = target.x + direction.x * reach;
+    const z = target.z + direction.z * reach;
+    const height = target.y + direction.y * reach;
+    if (height < island.elevationAt(x, z) + SIGHT_ROOM) break;
+    // Close to the rig there is water all around, so a wall beside it is no reason to come closer.
+    if (height > groundAround(x, z, Math.min(GROUND_MARGIN, reach / 2)) + HEADROOM) clear = reach;
+  }
+  return clear;
 }
 
 /** Follows behind the windsurfer. The player can look around, and it drifts back a while after they let go. */

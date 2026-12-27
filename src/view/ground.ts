@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { island } from '../cruise/island';
 import { NOISE_GLSL, paint } from './glsl';
+import { terracesAt } from './terraces';
+import { villageAt } from './village';
 
 const CELL = 3;
 
@@ -10,16 +12,19 @@ function createSurface() {
   const columns = Math.ceil((east - west) / CELL);
   const rows = Math.ceil((south - north) / CELL);
   const positions = new Float32Array((columns + 1) * (rows + 1) * 3);
+  /** How much each point is paved by the village and tilled for the terraces. */
+  const uses = new Float32Array((columns + 1) * (rows + 1) * 2);
   const isLand = new Uint8Array((columns + 1) * (rows + 1));
   for (let i = 0; i < isLand.length; i++) {
     let x = west + (i % (columns + 1)) * CELL;
     let z = north + Math.floor(i / (columns + 1)) * CELL;
     let y = 0;
-    const { distance, point } = island.nearestShore(x, z);
+    const { distance, point } = island.nearestLand(x, z);
     if (Math.abs(distance) < CELL * 0.6) ({ x, z } = point);
     else if (distance < 0) {
       y = island.elevationAt(x, z);
       isLand[i] = 1;
+      uses.set([villageAt(x, z, -distance), terracesAt(x, z, y)], i * 2);
     }
     positions.set([x, y, z], i * 3);
   }
@@ -37,6 +42,7 @@ function createSurface() {
   }
   const surface = new THREE.BufferGeometry();
   surface.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  surface.setAttribute('uses', new THREE.BufferAttribute(uses, 2));
   surface.setIndex(indices);
   surface.computeVertexNormals();
   return surface;
@@ -45,7 +51,8 @@ function createSurface() {
 /** Sand by the water, grass above it, scrub on the hills and layered limestone where it is steep. */
 const GROUND_GLSL = /* glsl */ `
   ${NOISE_GLSL}
-  vec3 groundColour(vec3 p, vec3 normal) {
+  // How much the ground is paved is in uses.x, and how much it is tilled in uses.y.
+  vec3 groundColour(vec3 p, vec3 normal, vec2 uses) {
     float broad = noise(p.xz * 0.035);
     float patchy = noise(p.xz * 0.16 + 5.0);
     float fine = noise(p.xz * 0.9);
@@ -69,7 +76,12 @@ const GROUND_GLSL = /* glsl */ `
     rock = mix(${paint(0x7d705a)}, rock, smoothstep(0.2, 1.1, p.y + (fine - 0.5) * 0.6));
 
     float steep = (1.0 - smoothstep(0.70, 0.83, normal.y + (patchy - 0.5) * 0.16));
-    return mix(soft, rock, steep);
+    vec3 wild = mix(soft, rock, steep);
+    vec3 paving = mix(${paint(0xcdbd9c)}, ${paint(0xeadfc6)}, fine * 0.6 + grain * 0.4);
+    vec3 tilled = mix(${paint(0x9c9a50)}, ${paint(0x8fa04c)}, smoothstep(0.35, 0.65, patchy)) * (0.92 + 0.16 * fine);
+    float ragged = (fine - 0.5) * 0.5;
+    wild = mix(wild, paving, smoothstep(0.35, 0.65, uses.x + ragged));
+    return mix(wild, tilled, smoothstep(0.35, 0.65, uses.y + ragged) * 0.85);
   }
 `;
 
@@ -77,13 +89,13 @@ function createGroundMaterial() {
   const material = new THREE.MeshStandardMaterial({ roughness: 1 });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundNormal = normal;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 uses;\nvarying vec3 vGround;\nvarying vec3 vGroundNormal;\nvarying vec2 vUses;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundNormal = normal;\nvUses = uses;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundNormal;\n${GROUND_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundNormal;\nvarying vec2 vUses;\n${GROUND_GLSL}`)
       .replace(
         '#include <color_fragment>',
-        'diffuseColor.rgb = groundColour(vGround, normalize(vGroundNormal));',
+        'diffuseColor.rgb = groundColour(vGround, normalize(vGroundNormal), vUses);',
       );
   };
   return material;
