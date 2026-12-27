@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
 
 const POINTS = 70;
 const SPACING = 0.6;
@@ -9,7 +10,7 @@ const FOAM_SECONDS = 9;
 const JUMP = 5;
 
 /** The foam trail the board leaves behind. */
-export function createWake(scene: THREE.Scene) {
+export function createWake(scene: THREE.Scene, swell: DrawnSwell) {
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -26,6 +27,7 @@ export function createWake(scene: THREE.Scene) {
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.ShaderMaterial({
+      uniforms: swell.uniforms,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -35,11 +37,12 @@ export function createWake(scene: THREE.Scene) {
         varying float vStrength;
         varying float vAcross;
         varying vec2 vWorld;
+        ${SWELL_GLSL}
         void main() {
           vStrength = strength;
           vAcross = across;
           vWorld = position.xz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.0, swellAt(position.xz, 0.0).x, 0.0), 1.0);
         }
       `,
       fragmentShader: /* glsl */ `

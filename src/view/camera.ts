@@ -6,6 +6,9 @@ import { island } from '../cruise/island';
 const DISTANCE = 7.5;
 const REST_PITCH = degrees(13);
 const FOLLOW_SECONDS = 0.6;
+/** The camera rises and falls with this share of the swell, and a little late, so the view stays calm. */
+const SWELL_FOLLOWED = 0.6;
+const SWELL_SECONDS = 0.5;
 const RETURN_DELAY_SECONDS = 3;
 const RETURN_SECONDS = 1.5;
 /** How far the camera stays above land and water, in metres. */
@@ -35,6 +38,7 @@ export function createChaseCamera() {
   const target = new THREE.Vector3();
   const backwards = new THREE.Vector3();
   let reach = DISTANCE;
+  let risen = 0;
   let followed: number | undefined;
   let yaw = 0;
   let pitch = 0;
@@ -63,7 +67,8 @@ export function createChaseCamera() {
 
       const direction = followed + yaw;
       const elevation = REST_PITCH + pitch;
-      target.set(state.position.x, 1.9, state.position.z);
+      risen += (state.height * SWELL_FOLLOWED - risen) * ease(SWELL_SECONDS);
+      target.set(state.position.x, 1.9 + risen, state.position.z);
       backwards.set(
         -Math.sin(direction) * Math.cos(elevation),
         Math.sin(elevation),

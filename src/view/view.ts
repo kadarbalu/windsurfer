@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import { createChaseCamera } from './camera';
+import { createDrawnSwell } from './drawnSwell';
 import { createLand } from './land';
 import { createRig } from './rig';
 import { createSea } from './sea';
 import { createSky, HAZE } from './sky';
 import { createSpray } from './spray';
 import { createWake } from './wake';
+import { createWaterChart } from './waterChart';
 
 /** Pixels drawn per screen pixel at most. More costs a lot on laptops and is hard to see. */
 const SHARPEST = 1.5;
@@ -20,9 +22,10 @@ export function createView(canvas: HTMLCanvasElement) {
   scene.fog = new THREE.Fog(HAZE, 400, 5000);
   const chase = createChaseCamera();
   const sky = createSky(scene);
-  const sea = createSea(scene);
+  const swell = createDrawnSwell(createWaterChart());
+  const sea = createSea(scene, swell);
   createLand(scene);
-  const wake = createWake(scene);
+  const wake = createWake(scene, swell);
   const rig = createRig(scene);
   const spray = createSpray(scene);
 
@@ -43,6 +46,7 @@ export function createView(canvas: HTMLCanvasElement) {
       chase.camera.updateProjectionMatrix();
     },
     draw(state: CruiseState, seconds: number, looking: boolean) {
+      swell.update(state);
       sea.update(state, seconds);
       wake.update(state, seconds);
       rig.update(state, seconds);
