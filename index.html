@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Windsurfer</title>
-    <meta name="claude:search" content="A relaxed 3D windsurfing game. Steer a windsurfer around a small island with the arrow keys, pull the sail in for speed, and drag the mouse to look around. Meet seagulls, dolphins and sailboats at anchor. Wind, water and gull sounds that can be muted. The light moves from late afternoon through sunset, a moonlit night and morning. Bright, stylised blue water, green hills, pale cliffs and an orange sail. Also known as a sailing or surfing cruise game." />
+    <meta name="claude:search" content="A relaxed 3D windsurfing game. Steer a windsurfer around a small island with the arrow keys, pull the sail in for speed, and drag the mouse to look around. Choose the colours of your sail. Meet seagulls, dolphins and sailboats at anchor. Wind, water and gull sounds that can be muted. The light moves from late afternoon through sunset, a moonlit night and morning. Bright, stylised blue water, green hills, pale cliffs and a colourful sail. Also known as a sailing or surfing cruise game." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb4d8; }
@@ -17,16 +17,54 @@
       #sailing-display[hidden] { display: none; }
       #sailing-display dl { display: grid; grid-template-columns: auto auto; gap: 0 10px; margin: 0; }
       #sailing-display dd { margin: 0; min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
-      p {
-        position: fixed; inset: auto 0 20px; margin: 0; padding: 0 16px; text-align: center;
-        font: 500 16px/1.5 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #06324a;
-        pointer-events: none;
+      kbd {
+        display: inline-block; min-width: 1.6em; box-sizing: border-box; padding: 1px 7px; border-radius: 6px;
+        background: #ffffff2e; box-shadow: inset 0 0 0 1px #ffffff73; font: inherit; text-align: center;
       }
+      #title {
+        position: fixed; inset: 0; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; justify-content: end;
+        align-items: start; gap: 18px; padding: clamp(20px, 5vw, 72px); color: #fff; font: 500 17px/1.4 system-ui, sans-serif;
+        background: radial-gradient(120% 90% at 0 100%, #06324ab8, #06324a00 70%); transition: opacity 0.7s;
+      }
+      #title.leaving { opacity: 0; pointer-events: none; }
+      #title:not(.leaving) ~ canvas { cursor: default; }
+      #title h1 {
+        margin: 0 0 0 -0.04em; font: 700 clamp(44px, 8.5vw, 124px)/0.95 'Avenir Next', Futura, 'Century Gothic', 'Trebuchet MS', sans-serif;
+        letter-spacing: -0.03em; text-shadow: 0 2px 18px #06324a80;
+      }
+      #title p { margin: 0; max-width: 34em; }
+      #title [hidden] { display: none; }
+      #title fieldset { display: flex; align-items: end; gap: 6px; margin: 0; padding: 0; border: 0; }
+      #title legend { padding: 0; margin-bottom: 8px; }
+      #title label { position: relative; padding: 8px 10px 6px; border-radius: 12px; cursor: pointer; }
+      #title label:hover { background: #ffffff26; }
+      #title label:has(:checked) { background: #ffffff40; box-shadow: inset 0 0 0 2px #fff; }
+      #title label:has(:focus-visible), #title button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+      #title label svg { display: block; height: 58px; }
+      #title input { position: absolute; opacity: 0; }
+      #title button {
+        padding: 11px 20px; border: 0; border-radius: 12px; background: #fff; color: #06324a; font: inherit; font-weight: 650; cursor: pointer;
+      }
+      #title button:hover { background: #ffe9bd; }
+      #title button kbd { margin-left: 8px; background: #06324a14; box-shadow: inset 0 0 0 1px #06324a59; }
+      #hints {
+        position: fixed; inset: auto 0 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 0 auto;
+        width: fit-content; max-width: min(92vw, 860px); box-sizing: border-box; padding: 12px 20px; border-radius: 16px; background: #06324a99;
+        color: #fff; font: 500 16px/1.5 system-ui, sans-serif; list-style: none; pointer-events: none; transition: opacity 1.5s;
+      }
+      #hints.fading { opacity: 0; }
     </style>
   </head>
   <body>
+    <main id="title">
+      <h1>Windsurfer</h1>
+      <p role="status">Drawing the island…</p>
+      <fieldset hidden>
+        <legend>Choose your sail <kbd>←</kbd> <kbd>→</kbd></legend>
+      </fieldset>
+      <button type="button" hidden>Start sailing <kbd>Enter</kbd></button>
+    </main>
     <canvas aria-label="A windsurfer off the island"></canvas>
-    <p>↑ pull the sail in to go · ↓ let it out to stop · ← → steer · drag to look around · R back to the start · H hide display · M mute</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

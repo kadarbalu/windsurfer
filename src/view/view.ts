@@ -11,18 +11,20 @@ import { createSea } from './sea';
 import { createSeagulls } from './seagulls';
 import { createSky } from './sky';
 import { createSpray } from './spray';
+import { createTitleCamera } from './titleCamera';
 import { createWake } from './wake';
 import { createWaterChart } from './waterChart';
 
 /** Pixels drawn per screen pixel at most. More costs a lot on laptops and is hard to see. */
 const SHARPEST = 1.5;
 
-/** Draws the cruise. It only ever reads the state it is given. */
+/** Draws the cruise, at first as a slow view behind the title. It only ever reads the state it is given. */
 export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   const chase = createChaseCamera();
+  const title = createTitleCamera();
   const daylight = createDaylight();
   const sky = createSky(scene, daylight);
   const swell = createDrawnSwell(createWaterChart());
@@ -37,6 +39,9 @@ export function createView(canvas: HTMLCanvasElement) {
 
   return {
     look: chase.look,
+    paintSail: rig.paintSail,
+    /** Takes the camera from the title to its place behind the windsurfer. */
+    leaveTitle: title.leave,
     /** How many triangles the last frame drew. */
     get triangles() {
       return renderer.info.render.triangles;
@@ -63,6 +68,7 @@ export function createView(canvas: HTMLCanvasElement) {
       seagulls.update(state);
       dolphins.update(state, seconds);
       chase.update(state, seconds, looking);
+      title.update(chase.camera, state, seconds);
       sky.update(chase.camera.position, seconds);
       renderer.render(scene, chase.camera);
     },

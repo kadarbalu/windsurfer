@@ -1,0 +1,29 @@
+/** The colours of a sail, as the player can choose them. */
+export interface SailColours {
+  readonly name: string;
+  /** The head and the foot. */
+  readonly main: number;
+  readonly accent: number;
+  readonly pale: number;
+}
+
+/** The first is the one a cruise begins with unless the player chooses another. */
+export const SAILS: readonly SailColours[] = [
+  { name: 'Coral', main: 0xff5a3c, accent: 0xffb02e, pale: 0xfff3d6 },
+  { name: 'Lemon', main: 0xffc21f, accent: 0xff7a45, pale: 0xfff6dc },
+  { name: 'Bougainvillea', main: 0xd8287a, accent: 0xff9db0, pale: 0xfff0ea },
+  { name: 'Pine', main: 0x1f8a5b, accent: 0xf4d35e, pale: 0xf7f3dc },
+  { name: 'Navy', main: 0x20418f, accent: 0xf0503c, pale: 0xffffff },
+];
+
+/** The clear film in every sail's window. */
+const FILM = 0xbfe9ea;
+
+/** The panels from foot to head, each up to the level given, where 0 is the foot and 1 the head. */
+export const panelsOf = ({ main, accent, pale }: SailColours) => [
+  { top: 0.175, colour: main },
+  { top: 0.4, colour: FILM },
+  { top: 0.5, colour: pale },
+  { top: 0.65, colour: accent },
+  { top: 1, colour: main },
+];

@@ -15,6 +15,8 @@ export interface Intent {
   sail: number;
   /** Puts the rig back where the cruise started. */
   returnToStart?: boolean;
+  /** Holds the time of day still, while the player has yet to begin. */
+  waiting?: boolean;
 }
 
 /**
@@ -139,6 +141,8 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
   let previous = current;
   let elapsed = 0;
   let steps = 0;
+  /** How many of the steps were spent waiting. */
+  let waited = 0;
 
   return {
     get state() {
@@ -151,7 +155,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
       const { height, risingEast, risingSouth } = swellAt(position.x, position.z, time);
       return {
         time,
-        timeOfDay: timeOfDayAt(time),
+        timeOfDay: timeOfDayAt(Math.max(0, time - waited * STEP)),
         position,
         heading,
         height,
@@ -172,6 +176,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
         previous = current;
         current = step(current, intent, windAt(steps * STEP));
         steps++;
+        if (intent.waiting) waited++;
       }
     },
   };

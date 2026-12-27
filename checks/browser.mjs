@@ -48,9 +48,23 @@ try {
     await page.waitForTimeout(1800);
     return loudness();
   };
+  const title = page.getByRole('heading', { name: 'Windsurfer' });
+  const hints = page.locator('#hints');
+  await page.getByRole('button', { name: 'Start sailing' }).waitFor();
   const start = await cruise();
-  await shoot('start');
+  await shoot('title');
   assert.equal(await page.evaluate(() => window.ears.length), 0, 'no sound is started before a key or click');
+  assert.ok(await title.isVisible(), 'the title shows first');
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await page.getByRole('radio', { name: 'Bougainvillea' }).isChecked(), 'the arrows choose another sail');
+  assert.deepEqual((await cruise()).position, start.position, 'the rig waits behind the title');
+  assert.equal(await hints.count(), 0, 'the controls show only once the cruise begins');
+  await page.keyboard.press('Enter');
+  await hints.waitFor();
+  await title.waitFor({ state: 'detached' });
+  await shoot('hints');
 
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.game.state.speed > 3, null, { timeout: 60_000 });
@@ -62,6 +76,20 @@ try {
   await page.waitForFunction((heading) => window.game.state.heading > heading + 0.3, sailing.heading, { timeout: 60_000 });
   await page.keyboard.up('ArrowRight');
   await shoot('sailing');
+
+  // A browser under a script never hides its page, so say that it is hidden.
+  const hide = (hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  await page.evaluate(hide, true);
+  const paused = await cruise();
+  await page.waitForTimeout(1500);
+  assert.equal((await cruise()).time, paused.time, 'the cruise pauses while the page is hidden');
+  await page.evaluate(hide, false);
+  await page.waitForFunction((time) => window.game.state.time !== time, paused.time, { polling: 'raf' });
+  const resumed = await cruise();
+  assert.ok(resumed.time - paused.time < 0.35, `it resumes where it paused (${resumed.time - paused.time} s later)`);
 
   const ahead = await page.evaluate(() => window.game.viewDirection);
   await page.mouse.move(480, 270);
@@ -119,12 +147,13 @@ try {
   assert.ok(gliding > atRest * 2, `speed is louder than lying still (${gliding} against ${atRest})`);
   assert.ok(planing > gliding * 1.3, `planing is louder than gliding just as fast (${planing} against ${gliding})`);
   await shoot('planing');
+  assert.equal(await hints.count(), 0, 'the controls are gone after a while');
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });
   await page.keyboard.up('ArrowDown');
 
   // Look at the drawing alone, without the text over it.
-  await page.addStyleTag({ content: 'p, #sailing-display { display: none }' });
+  await page.addStyleTag({ content: '#sailing-display { display: none }' });
   const { colours, sailPixels } = await page.evaluate(async (png) => {
     const image = await createImageBitmap(await (await fetch(png)).blob());
     const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
@@ -133,14 +162,23 @@ try {
     const seen = new Set();
     let sailPixels = 0;
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] > data[i + 1] * 1.5 && data[i] > data[i + 2] * 1.5) sailPixels++;
+      // The sail chosen is the only thing this pink.
+      if (data[i] > data[i + 1] * 1.5 && data[i + 2] > data[i + 1] * 1.3) sailPixels++;
       seen.add(((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4));
     }
     return { colours: seen.size, sailPixels };
   }, `data:image/png;base64,${(await page.locator('canvas').screenshot()).toString('base64')}`);
   assert.ok(colours > 40, `the picture isn't blank (${colours} colours)`);
-  assert.ok(sailPixels > 500, `the red sail is in the picture (${sailPixels} pixels)`);
+  assert.ok(sailPixels > 500, `the chosen sail is in the picture (${sailPixels} pixels)`);
   assert.deepEqual(problems, [], 'the page runs without errors');
+  await page.close();
+
+  const flat = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  flat.on('pageerror', (error) => problems.push(String(error)));
+  await flat.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await flat.goto(`file://${pagePath}`);
+  await flat.getByText("can't show 3D").waitFor({ timeout: 5000 });
+  assert.deepEqual(problems, [], 'a browser without 3D gets a message and no errors');
   console.log(`Browser check passed. Screenshots are in ${output}`);
 } finally {
   await browser.close();
