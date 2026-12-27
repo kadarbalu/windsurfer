@@ -1,0 +1,39 @@
+import { createCruise, type CruiseState } from './cruise/cruise';
+import { createControls } from './shell/controls';
+import { createView } from './view/view';
+
+declare global {
+  interface Window {
+    /** Read-only look at the running cruise, for the browser check. */
+    game: { readonly state: CruiseState; readonly viewDirection: number };
+  }
+}
+
+/** A longer gap than this, such as a stalled tab, is skipped and not sailed through. */
+const LONGEST_FRAME_SECONDS = 0.1;
+
+const canvas = document.querySelector('canvas')!;
+const cruise = createCruise({ seed: Date.now() });
+const view = createView(canvas);
+const controls = createControls(canvas, view.look);
+window.game = {
+  get state() {
+    return cruise.state;
+  },
+  get viewDirection() {
+    return view.direction;
+  },
+};
+
+const resize = () => view.resize(innerWidth, innerHeight, devicePixelRatio);
+addEventListener('resize', resize);
+resize();
+
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const seconds = Math.min(Math.max(now - last, 0) / 1000, LONGEST_FRAME_SECONDS);
+  last = now;
+  cruise.advance(controls.intent, seconds);
+  view.draw(cruise.state, seconds, controls.looking);
+  requestAnimationFrame(frame);
+});

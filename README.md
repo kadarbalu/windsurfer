@@ -2,4 +2,20 @@
 
 A relaxed 3D browser game about windsurfing around a stylised Mediterranean island.
 
-Nothing is built yet. The spec is in this repository's issues, and [CONTEXT.md](CONTEXT.md) defines the words it uses.
+The spec and the tickets are in this repository's issues, and [CONTEXT.md](CONTEXT.md) defines the words they use.
+
+## Working on it
+
+```
+npm install
+npm run dev            # play it locally
+npm test               # sailing behaviour, through the cruise simulation
+npm run typecheck
+npm run check:browser  # builds the page and plays it in a real browser
+```
+
+The browser check needs Chromium once: `npx playwright install chromium`.
+
+`npm run build` writes the whole game to one file, `dist/index.html`.
+
+The cruise simulation decides everything about sailing and knows nothing about graphics or keys. The view only reads its state.
