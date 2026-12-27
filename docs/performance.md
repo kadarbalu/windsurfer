@@ -10,7 +10,7 @@ Open the page with `#fps` at the end of its address and sail along the beach. Ev
 
 | Date | Ticket | Computer | Picture | Average | Slowest frame |
 | --- | --- | --- | --- | --- | --- |
-| | #4 | not measured yet | | | |
+| 2026-12-27 | #4 | MacBook Air M1 (2020) | not noted | smooth by eye, no figure noted | not noted |
 
 ## What a frame costs
 
