@@ -15,6 +15,8 @@ const RETURN_SECONDS = 1.5;
 /** How far the camera stays above land and still water, in metres. Over swell it is always higher than this. */
 const HEADROOM = 1;
 const GROUND_MARGIN = 4;
+/** The camera stays above this over a boat, which is higher than the boat's deck and furled sail, in metres. */
+const ABOVE_BOATS = 3.2;
 /** How far off land the line from the camera to the windsurfer stays, in metres. */
 const SIGHT_ROOM = 0.3;
 const BACK_OFF_SECONDS = 0.8;
@@ -38,6 +40,8 @@ function clearReach(target: THREE.Vector3, direction: THREE.Vector3) {
     const toArch = distanceToArch(x, height, z);
     if (height < island.elevationAt(x, z) + SIGHT_ROOM || toArch < SIGHT_ROOM) break;
     // Close to the rig there is water all around, so a wall beside it is no reason to come closer.
+    const overBoat = island.nearestShore(x, z).distance < 0.5 && island.nearestLand(x, z).distance > 0;
+    if (overBoat && height < ABOVE_BOATS) continue;
     if (toArch > HEADROOM && height > groundAround(x, z, Math.min(GROUND_MARGIN, reach / 2)) + HEADROOM) clear = reach;
   }
   return clear;
