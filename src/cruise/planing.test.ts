@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createCruise, type Cruise } from './cruise';
-import { FRAME, IDLE, LET_OUT, SAIL_IN, holdCourse, offshore, sail } from './testSailing';
+import { FRAME, IDLE, LET_OUT, holdCourse, offshore, sail } from './testSailing';
 
 /** Keeps a course until the rig planes, for a minute at most. */
 function sailUntilPlaning(cruise: Cruise, angle: number) {
