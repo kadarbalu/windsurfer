@@ -3,20 +3,19 @@ import * as THREE from 'three';
 const UP = new THREE.Vector3(0, 1, 0);
 const along = new THREE.Vector3();
 
-/** A rounded rod that can be stretched between two points. */
+/** A rounded rod that can be stretched between two points, and may be thinner at one end. */
 export class Limb extends THREE.Mesh {
-  constructor(radius: number, material: THREE.Material) {
-    super(new THREE.CylinderGeometry(radius, radius, 1, 10), material);
-    const joint = new THREE.SphereGeometry(radius, 10, 8);
-    this.start = new THREE.Mesh(joint, material);
-    this.end = new THREE.Mesh(joint, material);
-    this.start.position.y = -0.5;
-    this.end.position.y = 0.5;
-    this.add(this.start, this.end);
-  }
+  private readonly ends: readonly THREE.Mesh[];
 
-  private readonly start: THREE.Mesh;
-  private readonly end: THREE.Mesh;
+  constructor(startRadius: number, endRadius: number, material: THREE.Material) {
+    super(new THREE.CylinderGeometry(endRadius, startRadius, 1, 14), material);
+    this.ends = [startRadius, endRadius].map((radius, i) => {
+      const end = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 10), material);
+      end.position.y = i - 0.5;
+      return end;
+    });
+    this.add(...this.ends);
+  }
 
   stretch(from: THREE.Vector3, to: THREE.Vector3) {
     along.subVectors(to, from);
@@ -24,7 +23,7 @@ export class Limb extends THREE.Mesh {
     this.position.addVectors(from, to).multiplyScalar(0.5);
     this.quaternion.setFromUnitVectors(UP, along.divideScalar(length));
     this.scale.set(1, length, 1);
-    this.start.scale.y = this.end.scale.y = 1 / length;
+    for (const end of this.ends) end.scale.y = 1 / length;
     return this;
   }
 }

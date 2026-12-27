@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import { createDepthChart } from './depthChart';
+import { NOISE_GLSL, paint } from './glsl';
 import { SKY_GLSL } from './sky';
 
 const RADIUS = 3500;
@@ -20,9 +22,12 @@ function createSurface() {
   return surface;
 }
 
-/** Open water with ripples that travel with the wind. */
+/** Water coloured by its depth, with ripples that travel with the wind and foam where it meets land. */
 export function createSea(scene: THREE.Scene) {
+  const chart = createDepthChart();
   const uniforms = {
+    uChart: { value: chart.texture },
+    uChartArea: { value: chart.area },
     uTime: { value: 0 },
     uDownwind: { value: new THREE.Vector2() },
   };
@@ -41,23 +46,32 @@ export function createSea(scene: THREE.Scene) {
       fragmentShader: /* glsl */ `
         uniform float uTime;
         uniform vec2 uDownwind;
+        uniform sampler2D uChart;
+        uniform vec4 uChartArea;
         varying vec3 vWorld;
         ${SKY_GLSL}
 
-        float hash(vec2 p) {
-          p = fract(p * vec2(0.1031, 0.1030));
-          p += dot(p, p.yx + 33.33);
-          return fract((p.x + p.y) * p.x);
+        ${NOISE_GLSL}
+
+        float depthAt(vec2 p) {
+          vec2 onChart = (p - uChartArea.xy) / uChartArea.zw;
+          float outside = max(max(-onChart.x, onChart.x - 1.0), max(-onChart.y, onChart.y - 1.0));
+          return mix(texture2D(uChart, clamp(onChart, 0.0, 1.0)).r, 40.0, smoothstep(0.0, 0.03, outside));
         }
-        float noise(vec2 p) {
-          vec2 cell = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
-            mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x),
-            f.y);
+        vec3 waterColour(float depth) {
+          vec3 colour = mix(${paint(0xe4d6a8)}, ${paint(0x9fe3d2)}, smoothstep(0.0, 0.9, depth));
+          colour = mix(colour, ${paint(0x35c2c0)}, smoothstep(0.5, 3.2, depth));
+          colour = mix(colour, ${paint(0x118fae)}, smoothstep(2.6, 9.0, depth));
+          return mix(colour, ${paint(0x0a4f86)}, smoothstep(7.0, 32.0, depth));
         }
+        // Bright lines of sunlight dancing on a shallow bed.
+        float sunLines(vec2 p) {
+          p += 0.8 * vec2(noise(p * 0.7 + uTime * 0.25), noise(p * 0.7 + 9.0 - uTime * 0.22));
+          float a = abs(noise(p * 0.9 + uTime * 0.12) - 0.5);
+          float b = abs(noise(p * 1.3 - uTime * 0.15 + 5.0) - 0.5);
+          return smoothstep(0.09, 0.0, a) * 0.6 + smoothstep(0.08, 0.0, b) * 0.4;
+        }
+
         // Coordinates along and across the wind: ripples are long across it.
         float ripples(vec2 p) {
           vec2 wind = vec2(dot(p, uDownwind), dot(p, vec2(-uDownwind.y, uDownwind.x)));
@@ -84,9 +98,28 @@ export function createSea(scene: THREE.Scene) {
           vec3 reflected = reflect(-view, normal);
           reflected.y = abs(reflected.y);
 
-          vec3 water = mix(vec3(0.005, 0.13, 0.25), vec3(0.02, 0.36, 0.43), smoothstep(0.25, 0.75, h));
-          vec3 colour = mix(water, skyColour(reflected), fresnel);
-          colour += vec3(1.0, 0.90, 0.70) * pow(max(dot(reflected, SUN), 0.0), 220.0) * 1.6 * detail;
+          float depth = max(depthAt(vWorld.xz), 0.0);
+          vec3 water = waterColour(depth + (h - 0.45) * min(depth, 6.0) * 0.5);
+          // Meadows of seagrass darken the bed in patches.
+          float meadow = noise(vWorld.xz * 0.022 + 3.0) * 0.65 + noise(vWorld.xz * 0.075) * 0.35;
+          float grass = smoothstep(0.53, 0.66, meadow) * smoothstep(1.2, 3.0, depth) * smoothstep(16.0, 7.0, depth);
+          water = mix(water, ${paint(0x0c6a7e)}, grass * 0.6);
+          water *= 0.86 + 0.28 * h;
+          float shallow = smoothstep(5.0, 0.4, depth) * smoothstep(90.0, 20.0, distance);
+          if (shallow > 0.0) water += ${paint(0xfff0c0)} * (0.22 * shallow * sunLines(vWorld.xz * 1.5));
+
+          // Still, clear shallows mirror less sky than open water.
+          vec3 colour = mix(water, skyColour(reflected), fresnel * mix(0.55, 1.0, smoothstep(0.0, 4.0, depth)));
+          float glint = pow(max(dot(reflected, SUN), 0.0), 160.0);
+          colour += ${paint(0xffd9a0)} * (glint * 1.5 * mix(detail, 1.0, 0.25));
+
+          // Waves wash up the shore: a line at the edge and one rolling in behind it.
+          float ragged = noise(vWorld.xz * 0.55) * 0.6 + noise(vWorld.xz * 2.3 + uTime * 0.2) * 0.4;
+          float wash = 0.16 + 0.10 * sin(uTime * 0.7 + noise(vWorld.xz * 0.03) * 12.0);
+          float roll = fract(depth * 1.1 + uTime * 0.09 + noise(vWorld.xz * 0.04) * 1.5);
+          float foam = smoothstep(wash, wash * 0.4, depth + (ragged - 0.5) * 0.2);
+          foam += 0.55 * smoothstep(0.86, 0.97, roll + (ragged - 0.5) * 0.25) * smoothstep(1.3, 0.3, depth);
+          colour = mix(colour, ${paint(0xfffaf0)}, clamp(foam, 0.0, 1.0) * 0.9);
 
           float haze = 1.0 - exp(-pow(distance / 1700.0, 1.6));
           colour = mix(colour, skyColour(vec3(-view.x, 0.0, -view.z)), haze);

@@ -1,5 +1,6 @@
 import { createCruise, type CruiseState } from './cruise/cruise';
 import { createControls } from './shell/controls';
+import { createFrameRate } from './shell/frameRate';
 import { createView } from './view/view';
 
 declare global {
@@ -15,6 +16,7 @@ const LONGEST_FRAME_SECONDS = 0.1;
 const canvas = document.querySelector('canvas')!;
 const cruise = createCruise({ seed: Date.now() });
 const view = createView(canvas);
+const frameRate = createFrameRate(canvas);
 const controls = createControls(canvas, view.look);
 window.game = {
   get state() {
@@ -31,6 +33,7 @@ resize();
 
 let last = performance.now();
 requestAnimationFrame(function frame(now) {
+  frameRate.add((now - last) / 1000);
   const seconds = Math.min(Math.max(now - last, 0) / 1000, LONGEST_FRAME_SECONDS);
   last = now;
   cruise.advance(controls.takeIntent(), seconds);

@@ -1,0 +1,31 @@
+const WINDOW_SECONDS = 5;
+
+/**
+ * Shows how smoothly the game runs when the page's address ends in #fps: the average
+ * over the last few seconds and the slowest frame among them.
+ */
+export function createFrameRate(canvas: HTMLCanvasElement) {
+  const readout = document.createElement('output');
+  readout.style.cssText =
+    'position:fixed;top:12px;left:12px;padding:6px 12px;border-radius:8px;background:#06324acc;color:#fff;font:500 16px system-ui,sans-serif';
+  readout.textContent = 'Measuring…';
+  const show = () => (location.hash === '#fps' ? document.body.append(readout) : readout.remove());
+  addEventListener('hashchange', show);
+  show();
+
+  let frames: number[] = [];
+  let total = 0;
+  return {
+    add(seconds: number) {
+      if (!readout.isConnected) return;
+      frames.push(seconds);
+      total += seconds;
+      if (total < WINDOW_SECONDS) return;
+      const average = Math.round(frames.length / total);
+      const slowest = Math.round(Math.max(...frames) * 1000);
+      readout.textContent = `${average} frames per second · slowest frame ${slowest} ms · ${canvas.width} × ${canvas.height}`;
+      frames = [];
+      total = 0;
+    },
+  };
+}
