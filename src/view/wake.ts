@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import type { CruiseState } from '../cruise/cruise';
+
+const POINTS = 70;
+const SPACING = 0.6;
+const STERN = 1;
+
+/** The foam trail the board leaves behind. */
+export function createWake(scene: THREE.Scene) {
+  const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number }[] = [];
+  const positions = new Float32Array(POINTS * 6);
+  const strengths = new Float32Array(POINTS * 2);
+  const acrosses = new Float32Array(POINTS * 2).map((_, i) => (i % 2 ? 1 : -1));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('strength', new THREE.BufferAttribute(strengths, 1));
+  geometry.setAttribute('across', new THREE.BufferAttribute(acrosses, 1));
+  const indices: number[] = [];
+  for (let i = 0; i < POINTS - 1; i++) {
+    indices.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  geometry.setIndex(indices);
+  const mesh = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        attribute float strength;
+        attribute float across;
+        varying float vStrength;
+        varying float vAcross;
+        varying vec2 vWorld;
+        void main() {
+          vStrength = strength;
+          vAcross = across;
+          vWorld = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vStrength;
+        varying float vAcross;
+        varying vec2 vWorld;
+        void main() {
+          float edge = smoothstep(1.0, 0.7, abs(vAcross));
+          float rails = 0.35 + 0.65 * smoothstep(0.2, 0.75, abs(vAcross));
+          float bubbles = 0.75 + 0.25 * sin(vWorld.x * 9.0 + sin(vWorld.y * 7.0) * 2.0);
+          gl_FragColor = vec4(0.93, 0.98, 1.0, edge * rails * bubbles * vStrength);
+          #include <colorspace_fragment>
+        }
+      `,
+    }),
+  );
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+
+  return {
+    update(state: CruiseState) {
+      const forwardX = Math.sin(state.heading);
+      const forwardZ = -Math.cos(state.heading);
+      const head = {
+        x: state.position.x - forwardX * STERN,
+        z: state.position.z - forwardZ * STERN,
+        sideX: -forwardZ,
+        sideZ: forwardX,
+        strength: Math.min(1, state.speed / 7) * 0.7,
+      };
+      // trail[0] follows the board; the rest stay where they were left.
+      trail[0] = head;
+      const last = trail[1];
+      if (!last || Math.hypot(head.x - last.x, head.z - last.z) >= SPACING) {
+        trail.splice(1, 0, { ...head });
+        trail.length = Math.min(trail.length, POINTS);
+      }
+      for (let i = 0; i < POINTS; i++) {
+        const point = trail[Math.min(i, trail.length - 1)]!;
+        const age = i / (POINTS - 1);
+        const width = 0.14 + age * 0.95;
+        positions.set(
+          [
+            point.x - point.sideX * width, 0.03, point.z - point.sideZ * width,
+            point.x + point.sideX * width, 0.03, point.z + point.sideZ * width,
+          ],
+          i * 6,
+        );
+        strengths.fill(point.strength * (1 - age) ** 1.5, i * 2, i * 2 + 2);
+      }
+      for (const name of ['position', 'strength']) geometry.getAttribute(name).needsUpdate = true;
+    },
+  };
+}
