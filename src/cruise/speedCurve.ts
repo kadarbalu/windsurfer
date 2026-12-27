@@ -8,8 +8,8 @@ export const NO_GO_ANGLE = degrees(NO_GO_DEGREES);
 const CURVE: ReadonlyArray<readonly [angle: number, factor: number]> = [
   [0, 0],
   [NO_GO_DEGREES, 0],
-  [50, 0.6],
-  [70, 0.85],
+  [50, 0.67],
+  [70, 0.87],
   [100, 1],
   [120, 1],
   [150, 0.75],

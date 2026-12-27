@@ -10,7 +10,8 @@ test('a cruise starts just off the beach, in side wind, with the village ahead',
   const beach = place('Sandy beach');
   const village = place('Village');
   expect(Math.hypot(beach.x - position.x, beach.z - position.z)).toBeLessThan(150);
-  expect(Math.abs(wrapAngle(heading - wind.from))).toBeCloseTo(degrees(90), 1);
+  // From the side, give or take a shift.
+  expect(Math.abs(wrapAngle(heading - wind.from) - degrees(90))).toBeLessThanOrEqual(degrees(10));
 
   const bearing = Math.atan2(village.x - position.x, position.z - village.z);
   expect(Math.abs(wrapAngle(bearing - heading))).toBeLessThan(degrees(27));
@@ -34,7 +35,14 @@ test('returning to the start restores the starting position at any time', () => 
   expect(cruise.state.position.x).toBeGreaterThan(start.position.x + 50);
 
   cruise.advance({ ...IDLE, returnToStart: true }, FRAME);
-  expect(cruise.state).toEqual(start);
+  // The rig goes back, but the wind blows on.
+  const { position, heading, speed, sailIn } = cruise.state;
+  expect(start).toMatchObject({ position, heading, speed, sailIn });
+
+  // The let-out sail already hangs where the present wind holds it.
+  const { sailAngle } = cruise.state;
+  sail(cruise, IDLE, 1);
+  expect(Math.abs(cruise.state.sailAngle - sailAngle)).toBeLessThan(degrees(1.5));
 });
 
 test('sailing out to sea always leads back to the island', () => {

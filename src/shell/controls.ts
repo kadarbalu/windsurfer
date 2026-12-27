@@ -1,11 +1,15 @@
 import type { Intent } from '../cruise/cruise';
 
 const RETURN_KEY = 'r';
-const GAME_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', RETURN_KEY];
+const DISPLAY_KEY = 'h';
+const GAME_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', RETURN_KEY, DISPLAY_KEY];
 const RADIANS_PER_PIXEL = 0.005;
 
-/** Turns keys into sailing intent, and mouse drags into looking around. */
-export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pitch: number) => void) {
+/** Turns keys into sailing intent or a change of the display, and mouse drags into looking around. */
+export function createControls(
+  canvas: HTMLCanvasElement,
+  { look, toggleDisplay }: { look: (yaw: number, pitch: number) => void; toggleDisplay: () => void },
+) {
   const held = new Set<string>();
   let returning = false;
   let dragging = false;
@@ -17,6 +21,10 @@ export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pi
     if (event.altKey || event.ctrlKey || event.metaKey || !GAME_KEYS.includes(nameOf(event))) return;
     event.preventDefault();
     if (nameOf(event) === RETURN_KEY) returning = true;
+    else if (nameOf(event) === DISPLAY_KEY) {
+      // Holding the key down repeats it, which would flicker.
+      if (!event.repeat) toggleDisplay();
+    }
     else held.add(nameOf(event));
   });
   addEventListener('keyup', (event) => held.delete(nameOf(event)));

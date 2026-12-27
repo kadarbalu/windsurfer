@@ -41,12 +41,37 @@ try {
   await shoot('looking');
   await page.mouse.up();
 
+  // While still looking aside: the arrow and speed have to match what the rig feels.
+  const shown = await page.evaluate(() => {
+    const { state, viewDirection } = window.game;
+    const display = document.querySelector('#sailing-display');
+    const arrow = new DOMMatrix(getComputedStyle(display.querySelector('.arrow')).transform);
+    // The arrow is drawn pointing up the screen, which is where the player looks.
+    const across = arrow.c * -1;
+    const ahead = arrow.d;
+    const goingTo = state.wind.from + Math.PI;
+    return {
+      arrow: [across, ahead],
+      wind: [Math.sin(goingTo - viewDirection), Math.cos(goingTo - viewDirection)],
+      speed: display.querySelector('.speed').textContent,
+      sailing: `${Math.round(state.speed * 3.6)} km/h`,
+    };
+  });
+  shown.arrow.forEach((part, i) => assert.ok(Math.abs(part - shown.wind[i]) < 0.02, `the arrow matches the wind (${JSON.stringify(shown)})`));
+  assert.equal(shown.speed, shown.sailing, "the speed shown is the rig's");
+
+  const display = page.locator('#sailing-display');
+  await page.keyboard.press('h');
+  assert.equal(await display.isVisible(), false, 'H hides the display');
+  await page.keyboard.press('h');
+  assert.equal(await display.isVisible(), true, 'H shows it again');
+
   await page.keyboard.press('r');
   await page.waitForFunction((x) => Math.abs(window.game.state.position.x - x) < 1, start.position.x, { timeout: 10_000 });
   await shoot('returned');
 
   // Look at the drawing alone, without the text over it.
-  await page.addStyleTag({ content: 'p { display: none }' });
+  await page.addStyleTag({ content: 'p, #sailing-display { display: none }' });
   const { colours, sailPixels } = await page.evaluate(async (png) => {
     const image = await createImageBitmap(await (await fetch(png)).blob());
     const context = new OffscreenCanvas(image.width, image.height).getContext('2d');

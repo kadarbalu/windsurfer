@@ -33,3 +33,15 @@ export function turnTo(cruise: Cruise, angle: number, sailIntent = 1) {
   }
   throw new Error(`never reached ${angle} degrees from the wind`);
 }
+
+/** Keeps the rig at `angle` from the wind with the sail in, following the wind's shifts, and gives its average speed. */
+export function holdCourse(cruise: Cruise, angle: number, seconds: number) {
+  const frames = Math.round(seconds / FRAME);
+  let total = 0;
+  for (let i = 0; i < frames; i++) {
+    const off = wrapAngle(cruise.state.wind.from + degrees(angle) - cruise.state.heading);
+    cruise.advance({ steer: Math.abs(off) < degrees(1) ? 0 : Math.sign(off), sail: 1 }, FRAME);
+    total += cruise.state.speed;
+  }
+  return total / frames;
+}

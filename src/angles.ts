@@ -1,3 +1,5 @@
+export const toDegrees = (radians: number) => (radians * 180) / Math.PI;
+
 export const degrees = (n: number) => (n * Math.PI) / 180;
 
 export const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));

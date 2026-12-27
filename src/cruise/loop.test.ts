@@ -16,8 +16,8 @@ const SIGHTING_RANGE = 230;
 const CLOSEST_TO_WIND = degrees(54);
 
 /** Sails the route with the sail in, zigzagging where the next point lies upwind. */
-function sailLoop(route: Point[]) {
-  const cruise = createCruise({ seed: 1 });
+function sailLoop(route: Point[], seed: number) {
+  const cruise = createCruise({ seed });
   const sightings: { name: string; at: number }[] = [];
   let seconds = 0;
   let tack = 1;
@@ -54,8 +54,8 @@ function sailLoop(route: Point[]) {
 }
 
 for (const [name, route] of Object.entries({ eastwards: EASTWARDS, westwards: WESTWARDS })) {
-  test(`a loop ${name} takes about ten minutes, with a new landmark about every minute`, () => {
-    const { minutes, sightings } = sailLoop(route);
+  test.each([1, 2, 3])(`a loop ${name} takes about ten minutes, with a new landmark about every minute (wind %i)`, (seed) => {
+    const { minutes, sightings } = sailLoop(route, seed);
     expect(minutes).toBeGreaterThan(8.5);
     expect(minutes).toBeLessThan(11.5);
 
