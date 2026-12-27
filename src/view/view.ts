@@ -4,15 +4,19 @@ import { createChaseCamera } from './camera';
 import { createLand } from './land';
 import { createRig } from './rig';
 import { createSea } from './sea';
-import { createSky } from './sky';
+import { createSky, HAZE } from './sky';
 import { createWake } from './wake';
+
+/** Pixels drawn per screen pixel at most. More costs a lot on laptops and is hard to see. */
+const SHARPEST = 1.5;
 
 /** Draws the cruise. It only ever reads the state it is given. */
 export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   // Distant land fades into the horizon's haze.
-  scene.fog = new THREE.Fog(0xcfe6ee, 500, 5000);
+  scene.fog = new THREE.Fog(HAZE, 400, 5000);
   const chase = createChaseCamera();
   const sky = createSky(scene);
   const sea = createSea(scene);
@@ -22,12 +26,16 @@ export function createView(canvas: HTMLCanvasElement) {
 
   return {
     look: chase.look,
+    /** How many triangles the last frame drew. */
+    get triangles() {
+      return renderer.info.render.triangles;
+    },
     /** The compass direction the player is looking in, in radians. */
     get direction() {
       return chase.direction;
     },
     resize(width: number, height: number, pixelRatio: number) {
-      renderer.setPixelRatio(Math.min(pixelRatio, 2));
+      renderer.setPixelRatio(Math.min(pixelRatio, SHARPEST));
       renderer.setSize(width, height, false);
       chase.camera.aspect = width / height;
       chase.camera.updateProjectionMatrix();

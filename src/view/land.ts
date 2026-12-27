@@ -1,58 +1,13 @@
 import * as THREE from 'three';
 import { island } from '../cruise/island';
+import { createGround } from './ground';
+import { createPlanting } from './planting';
 
-const CELL = 4;
 const ARCH_CLEARANCE = 17;
+const LIMESTONE = 0xe3dccb;
 
-const SAND = new THREE.Color(0xecd9a6);
-const LIMESTONE = new THREE.Color(0xe3dccb);
-const SCRUB = new THREE.Color(0x7f9f55);
-const PINE = new THREE.Color(0x557f4a);
-
-/** The ground, as a grid whose edge is pulled onto the shoreline so the coast is smooth. */
-function createGround() {
-  const { west, east, north, south } = island.bounds;
-  const columns = Math.ceil((east - west) / CELL);
-  const rows = Math.ceil((south - north) / CELL);
-  const corner = (column: number, row: number) => {
-    const x = west + column * CELL;
-    const z = north + row * CELL;
-    const { distance, point } = island.nearestShore(x, z);
-    if (Math.abs(distance) < CELL * 0.6) return { at: new THREE.Vector3(point.x, 0, point.z), land: false };
-    return { at: new THREE.Vector3(x, Math.max(island.elevationAt(x, z), -1), z), land: distance < 0 };
-  };
-  const grid = Array.from({ length: (columns + 1) * (rows + 1) }, (_, i) =>
-    corner(i % (columns + 1), Math.floor(i / (columns + 1))),
-  );
-
-  const positions: number[] = [];
-  const colours: number[] = [];
-  const normal = new THREE.Vector3();
-  const face = new THREE.Triangle();
-  const addFace = (...corners: number[]) => {
-    const [a, b, c] = corners.map((i) => grid[i]!);
-    if (!a!.land && !b!.land && !c!.land) return;
-    face.set(a!.at, b!.at, c!.at).getNormal(normal);
-    const height = (a!.at.y + b!.at.y + c!.at.y) / 3;
-    const colour = normal.y < 0.75 ? LIMESTONE : height < 2.5 ? SAND : height < 45 ? SCRUB : PINE;
-    for (const { at } of [a!, b!, c!]) {
-      positions.push(at.x, at.y, at.z);
-      colours.push(colour.r, colour.g, colour.b);
-    }
-  };
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const i = row * (columns + 1) + column;
-      addFace(i, i + columns + 1, i + 1);
-      addFace(i + 1, i + columns + 1, i + columns + 2);
-    }
-  }
-  const ground = new THREE.BufferGeometry();
-  ground.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  ground.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  ground.computeVertexNormals();
-  return new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-}
+/** Landmarks whose finished scenery is in place, so they no longer need a marker. */
+const FINISHED = ['Sandy beach'];
 
 /** The piers have straight edges the ground's grid can't draw, so each gets its own deck over it. */
 function createPiers() {
@@ -112,6 +67,10 @@ function createMarker(name: string, x: number, z: number) {
 
 /** Adds the island, drawn from the same description that stops the rig. */
 export function createLand(scene: THREE.Scene) {
-  scene.add(createGround(), ...createPiers(), ...createArchSpan());
-  for (const { name, x, z } of island.landmarks) scene.add(...createMarker(name, x, z));
+  const stonework = [...createPiers(), ...createArchSpan()];
+  for (const part of stonework) part.castShadow = part.receiveShadow = true;
+  scene.add(createGround(), ...createPlanting(), ...stonework);
+  for (const { name, x, z } of island.landmarks) {
+    if (!FINISHED.includes(name)) scene.add(...createMarker(name, x, z));
+  }
 }

@@ -9,74 +9,178 @@ const FLOAT_HEIGHT = 0.05;
 const MAST_FOOT = new THREE.Vector3(0, DECK_HEIGHT, -0.15);
 const MAST_HEIGHT = 4.5;
 const BOOM_HEIGHT = 1.35;
-const BOOM_LENGTH = 1.95;
+const BOOM_LENGTH = 2.2;
 const FULL_LEAN = degrees(11);
 
-function createBoard() {
-  // Half the outline, nose first; the other half mirrors it.
-  const outline = new THREE.Shape();
-  outline.moveTo(0, 1.35);
-  outline.bezierCurveTo(0.26, 1.2, 0.34, 0.55, 0.34, 0);
-  outline.bezierCurveTo(0.34, -0.6, 0.27, -1.05, 0.19, -1.2);
-  outline.lineTo(-0.19, -1.2);
-  outline.bezierCurveTo(-0.27, -1.05, -0.34, -0.6, -0.34, 0);
-  outline.bezierCurveTo(-0.34, 0.55, -0.26, 1.2, 0, 1.35);
-  const hull = new THREE.ExtrudeGeometry(outline, {
-    depth: 0.07,
-    bevelSize: 0.03,
-    bevelThickness: 0.025,
-    bevelSegments: 3,
-    curveSegments: 24,
-  }).rotateX(-Math.PI / 2);
-  // Lift the nose a little.
-  const points = hull.getAttribute('position');
+/** Paints each corner of a shape by where it is. */
+function paintBy(shape: THREE.BufferGeometry, colourAt: (x: number, y: number, z: number) => THREE.Color) {
+  const points = shape.getAttribute('position');
+  const colours = new Float32Array(points.count * 3);
   for (let i = 0; i < points.count; i++) {
-    const towardsNose = Math.max(0, -points.getZ(i) - 0.4);
-    points.setY(i, points.getY(i) + 0.17 * towardsNose ** 2);
+    colourAt(points.getX(i), points.getY(i), points.getZ(i)).toArray(colours, i * 3);
   }
-  hull.computeVertexNormals();
-  return new THREE.Mesh(hull, new THREE.MeshStandardMaterial({ color: 0xfff6e6, roughness: 0.45 }));
+  shape.setAttribute('color', new THREE.BufferAttribute(colours, 3));
 }
 
-/** The sail in its own frame: the mast stands at z = 0 and the boom runs along +z. */
-function createSail() {
-  const rows = 24;
-  const columns = 10;
+const BOARD_LENGTH = 2.55;
+const NOSE = -1.35;
+
+/** Half the board's width at a distance from the nose, where 0 is the nose and 1 the tail. */
+const halfWidth = (t: number) => 0.35 * Math.min(1, (t / 0.42) ** 0.55) * (1 - 0.42 * Math.max(0, (t - 0.5) / 0.5) ** 2);
+
+function createBoard() {
+  const lengthwise = 48;
+  const around = 24;
   const positions: number[] = [];
-  const colours: number[] = [];
   const indices: number[] = [];
-  const mainColour = new THREE.Color(0xff5a36);
-  const bandColour = new THREE.Color(0xffc83d);
-  const windowColour = new THREE.Color(0xcdeff2);
-  for (let row = 0; row <= rows; row++) {
-    const up = row / rows;
-    const height = 0.25 + up * (MAST_HEIGHT - 0.25);
-    const width = 0.3 + 1.6 * Math.sin(Math.PI * Math.min(1, 0.18 + up * 0.82)) ** 0.75 * (1 - up * 0.45);
-    for (let column = 0; column <= columns; column++) {
-      const back = column / columns;
-      const belly = 0.24 * Math.sin(Math.PI * back ** 0.75) * Math.sin(Math.PI * (0.12 + up * 0.8));
-      positions.push(belly, height, back * width);
-      const colour = up > 0.2 && up < 0.4 ? windowColour : up > 0.55 && up < 0.7 ? bandColour : mainColour;
-      colours.push(colour.r, colour.g, colour.b);
-      if (row < rows && column < columns) {
-        const at = row * (columns + 1) + column;
-        indices.push(at, at + 1, at + columns + 1, at + 1, at + columns + 2, at + columns + 1);
+  for (let i = 0; i <= lengthwise; i++) {
+    const t = i / lengthwise;
+    const width = Math.max(halfWidth(t), 0.002);
+    const thickness = 0.055 * Math.min(1, (t / 0.2) ** 0.5) * (i === lengthwise ? 0.75 : 1) + 0.002;
+    const lift = 0.2 * Math.max(0, 1 - t / 0.45) ** 2;
+    for (let j = 0; j <= around; j++) {
+      const angle = (j / around) * Math.PI * 2;
+      // A soft-edged rectangle: flat deck and bottom, rounded rails.
+      const square = (n: number) => Math.sign(n) * Math.abs(n) ** 0.45;
+      positions.push(square(Math.cos(angle)) * width, square(Math.sin(angle)) * thickness + 0.045 + lift, NOSE + t * BOARD_LENGTH);
+      if (i < lengthwise && j < around) {
+        const at = i * (around + 1) + j;
+        indices.push(at, at + 1, at + around + 1, at + 1, at + around + 2, at + around + 1);
       }
     }
   }
-  const cloth = new THREE.BufferGeometry();
-  cloth.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  cloth.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  cloth.setIndex(indices);
-  cloth.computeVertexNormals();
-  return new THREE.Mesh(
-    cloth,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-      roughness: 0.6,
-    }),
+  // Close the tail.
+  const tail = lengthwise * (around + 1);
+  for (let j = 1; j < around - 1; j++) indices.push(tail, tail + j, tail + j + 1);
+  const hull = new THREE.BufferGeometry();
+  hull.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  hull.setIndex(indices);
+  hull.computeVertexNormals();
+  const cream = new THREE.Color(0xfff4de);
+  const coral = new THREE.Color(0xf2583e);
+  const teal = new THREE.Color(0x14708a);
+  paintBy(hull, (_x, _y, z) => {
+    const t = (z - NOSE) / BOARD_LENGTH;
+    return t < 0.2 ? coral : t > 0.24 && t < 0.28 ? teal : cream;
+  });
+  const board = new THREE.Group();
+  board.add(new THREE.Mesh(hull, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide })));
+
+  const grip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.012, 1.05),
+    new THREE.MeshStandardMaterial({ color: 0xcfe0dc, roughness: 1 }),
   );
+  grip.position.set(0, 0.103, 0.42);
+  board.add(grip);
+  const strap = new THREE.TorusGeometry(0.085, 0.017, 8, 14, Math.PI);
+  const strapMaterial = new THREE.MeshStandardMaterial({ color: 0x1d3550, roughness: 0.9 });
+  for (const [x, z] of [[-0.17, 0.3], [0.17, 0.3], [-0.14, 0.8], [0.14, 0.8]] as const) {
+    const footStrap = new THREE.Mesh(strap, strapMaterial);
+    footStrap.position.set(x, 0.1, z);
+    footStrap.rotation.y = Math.PI / 2;
+    board.add(footStrap);
+  }
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 4), strapMaterial);
+  fin.scale.x = 0.15;
+  fin.position.set(0, -0.15, 1.02);
+  fin.rotation.x = Math.PI;
+  board.add(fin);
+  return board;
+}
+
+const SAIL_FOOT = 0.42;
+
+/** How far back the sail reaches at a height, where 0 is its foot and 1 its head. */
+const sailWidth = (up: number) => 0.34 + 1.62 * Math.sin(Math.PI * (0.27 + up * 0.7)) ** 0.8 * (1 - up * 0.34);
+/** How far the cloth curves away from the wind. */
+const sailBelly = (up: number, back: number) =>
+  0.26 * Math.sin(Math.PI * back ** 0.7) * Math.sin(Math.PI * (0.14 + up * 0.8));
+/** A point on the cloth. Lines of equal `level` are the seams, which sweep up towards the back edge. */
+const sailPoint = (level: number, back: number) => {
+  const up = level + 0.09 * back * Math.sin(Math.PI * level);
+  return new THREE.Vector3(
+    sailBelly(up, back),
+    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - 0.16 * back * (1 - up),
+    back * sailWidth(up),
+  );
+};
+
+/** The sail in its own frame: the mast stands at z = 0 and the boom runs along +z. */
+function createSail() {
+  const rows = 40;
+  const columns = 20;
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const indices: number[] = [];
+  const coral = new THREE.Color(0xff5a3c);
+  const sunset = new THREE.Color(0xffb02e);
+  const cream = new THREE.Color(0xfff3d6);
+  const film = new THREE.Color(0xbfe9ea);
+  /** The panels from foot to head, each up to the level given. Levels fall on rows, so seams are clean. */
+  const panels = [
+    { top: 0.175, colour: coral },
+    { top: 0.4, colour: film },
+    { top: 0.5, colour: cream },
+    { top: 0.65, colour: sunset },
+    { top: 1, colour: coral },
+  ];
+  let bottom = 0;
+  for (const { top, colour } of panels) {
+    // Panels don't share corners, so their colours meet in a clean seam.
+    const first = positions.length / 3;
+    const firstRow = Math.round(bottom * rows);
+    const panelRows = Math.round(top * rows) - firstRow;
+    for (let row = 0; row <= panelRows; row++) {
+      for (let column = 0; column <= columns; column++) {
+        positions.push(...sailPoint((firstRow + row) / rows, column / columns).toArray());
+        colours.push(colour.r, colour.g, colour.b);
+        if (row < panelRows && column < columns) {
+          const at = first + row * (columns + 1) + column;
+          indices.push(at, at + 1, at + columns + 1, at + 1, at + columns + 2, at + columns + 1);
+        }
+      }
+    }
+    bottom = top;
+  }
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  shape.setIndex(indices);
+  shape.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
+  // Thin cloth glows with the light that comes through it.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      'totalEmissiveRadiance += diffuseColor.rgb * 0.34;',
+    );
+  };
+  const sail = new THREE.Group();
+  sail.add(new THREE.Mesh(shape, material));
+
+  const batten = new THREE.MeshStandardMaterial({ color: 0x24384a, roughness: 0.6 });
+  for (const level of [0.175, 0.4, 0.5, 0.65, 0.78, 0.9]) {
+    const curve = new THREE.CatmullRomCurve3(
+      Array.from({ length: 9 }, (_, i) => sailPoint(level, i / 8)),
+    );
+    sail.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.011, 5), batten));
+  }
+  return sail;
+}
+
+/** Two curved arms around the sail, joined at the mast and at the back. */
+function createBoom(material: THREE.Material) {
+  const boom = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const arm = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.03, BOOM_HEIGHT, -0.04),
+      new THREE.Vector3(side * 0.2, BOOM_HEIGHT, 0.4),
+      new THREE.Vector3(side * 0.25, BOOM_HEIGHT, 1),
+      new THREE.Vector3(side * 0.03, BOOM_HEIGHT, BOOM_LENGTH),
+    ]);
+    boom.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, 0.018, 8), material));
+  }
+  return boom;
 }
 
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
@@ -87,11 +191,8 @@ export function createRig(scene: THREE.Scene) {
   const cloth = createSail();
   const carbon = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
   const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const mast = new Limb(0.025, carbon).stretch(at(0, 0, 0), at(0, MAST_HEIGHT, 0));
-  const boom = [-1, 1].map((side) =>
-    new Limb(0.018, carbon).stretch(at(side * 0.03, BOOM_HEIGHT, 0), at(side * 0.12, BOOM_HEIGHT, BOOM_LENGTH)),
-  );
-  swingingSail.add(cloth, mast, ...boom);
+  const mast = new Limb(0.035, 0.018, carbon).stretch(at(0, 0, 0), at(0, MAST_HEIGHT + 0.04, 0));
+  swingingSail.add(cloth, mast, createBoom(carbon));
   const windsurfer = createWindsurfer();
   rig.add(createBoard(), swingingSail, windsurfer.figure);
   scene.add(rig);
@@ -117,7 +218,7 @@ export function createRig(scene: THREE.Scene) {
       const letOut = 1 - state.sailIn;
       hands.forEach((hand, i) => {
         const alongBoom = 0.5 - 0.2 * letOut + i * (0.42 - 0.12 * letOut);
-        hand.set(-side * 0.07, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
+        hand.set(-side * 0.22, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
       });
       windward.set(-Math.cos(state.sailAngle) * side, 0, Math.sin(state.sailAngle) * side);
       windsurfer.pose(hands, windward, pull);
