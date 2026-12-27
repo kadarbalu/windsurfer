@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { island, type Point } from '../cruise/island';
 import { createRandom } from '../random';
-import { facing, put } from './placing';
+import { facing, isLevel, put, type Site } from './placing';
 import { shade } from './shapes';
 
 const MARBLE = [0xcdbb98, 0xf6ead0] as const;
+/** In metres. */
 const COLUMN_HEIGHT = 7;
 /** Columns along the long and the short side, and the metres from one to the next. */
 const LONG = 7;
@@ -23,10 +24,10 @@ function createColumn(x: number, z: number, height: number) {
 }
 
 /** An ancient temple above the cliffs: a stepped floor, columns whole and broken, and fallen pieces around it. */
-export function createRuins(at: Point) {
+export function createRuins(at: Point): { shapes: THREE.BufferGeometry[]; site: Site } {
   const random = createRandom(53);
   const [width, depth] = [(LONG - 1) * GAP, (SHORT - 1) * GAP];
-  const shapes = [
+  const building = [
     // The lowest step goes deep, because the ground slopes.
     box(width + 5, 5, depth + 5, 0, -5, 0),
     box(width + 3.8, 0.45, depth + 3.8, 0, 0, 0),
@@ -54,17 +55,18 @@ export function createRuins(at: Point) {
   gable.moveTo(-depth / 2 - 0.7, 0).lineTo(depth / 2 + 0.7, 0).lineTo(depth / 2 - 1.8, 0.9).lineTo(0.6, 2.2).lineTo(-0.4, 1.7);
   const front = new THREE.ExtrudeGeometry(gable, { depth: 0.9, bevelEnabled: false });
   temple.push(shade(front.rotateY(-Math.PI / 2).translate(-width / 2 + 0.45, beamHeight + 1, 0), ...MARBLE));
-  shapes.push(...temple.map((part) => part.translate(0, floor, 0)));
+  building.push(...temple.map((part) => part.translate(0, floor, 0)));
 
   const turn = facing(at, island.nearestCoast(at.x, at.z).point);
   const ground = island.elevationAt(at.x, at.z) + 0.4;
-  put(shapes, at, ground, turn);
-  // Drums of fallen columns lie in the grass.
-  for (let i = 0; i < 12; i++) {
+  const shapes = [...put(building, at, ground, turn)];
+  // Drums of fallen columns lie in the grass, away from the cliff's edge.
+  for (let i = 0; i < 18; i++) {
     const angle = random() * Math.PI * 2;
     const spot = { x: at.x + Math.cos(angle) * (15 + random() * 5), z: at.z + Math.sin(angle) * (10 + random() * 3) };
+    if (!isLevel(spot)) continue;
     const drum = new THREE.CylinderGeometry(0.66, 0.7, 1 + random() * 1.6, 9).rotateZ(random() < 0.7 ? Math.PI / 2 : 0.15);
     shapes.push(...put([shade(drum, ...MARBLE)], spot, island.elevationAt(spot.x, spot.z) + 0.4, random() * Math.PI));
   }
-  return shapes;
+  return { shapes, site: { ...at, room: 17 } };
 }

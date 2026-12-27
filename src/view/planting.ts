@@ -4,7 +4,7 @@ import {
   createBoulder, createBush, createCypress, createOlive, createParasol, createPine,
 } from './plants';
 import { plantAlong, type Spot } from './scattering';
-import type { Site } from './placing';
+import { isLevel, type Site } from './placing';
 import { terracesAt } from './terraces';
 import { villageAt } from './village';
 
@@ -13,12 +13,23 @@ interface Area {
   readonly east: number;
   readonly north: number;
   readonly south: number;
+  /** Metres from a point on land to the edge of what plants grow on, or below zero off it. */
+  readonly inlandAt: (x: number, z: number) => number;
 }
 
+// Piers don't count, so nothing grows on them.
+const insideCoast = (x: number, z: number) => -island.nearestCoast(x, z).distance;
+
 /** The sheltered side with the hills, and the open side north of it. */
-const SHELTERED: Area = { west: -880, east: 890, north: -110, south: 260 };
-const OPEN: Area = { west: -880, east: 890, north: -245, south: -110 };
-const ISLETS: Area = { west: 940, east: 1060, north: -80, south: 95 };
+const SHELTERED: Area = { west: -880, east: 890, north: -110, south: 260, inlandAt: insideCoast };
+const OPEN: Area = { west: -880, east: 890, north: -245, south: -110, inlandAt: insideCoast };
+const ISLETS: Area = {
+  west: Math.min(...island.islets.map(({ x, radius }) => x - radius)),
+  east: Math.max(...island.islets.map(({ x, radius }) => x + radius)),
+  north: Math.min(...island.islets.map(({ z, radius }) => z - radius)),
+  south: Math.max(...island.islets.map(({ z, radius }) => z + radius)),
+  inlandAt: (x, z) => -island.nearestLand(x, z).distance,
+};
 /** Rock faces steeper than this, in metres up for each metre inland, stay bare. */
 const TOO_STEEP = 1.3;
 /** Around the pine coves the woods close in. */
@@ -35,8 +46,7 @@ function scatter(random: Random, area: Area, spacing: number, sizeAt: SizeAt) {
     for (let gridZ = area.north; gridZ < area.south; gridZ += spacing) {
       const x = gridX + random() * spacing;
       const z = gridZ + random() * spacing;
-      // Piers don't count, so nothing grows on them.
-      const inland = -(area === ISLETS ? island.nearestLand(x, z) : island.nearestCoast(x, z)).distance;
+      const inland = area.inlandAt(x, z);
       if (inland <= 0) continue;
       const y = island.elevationAt(x, z);
       const size = sizeAt(x, y, z, inland);
@@ -102,14 +112,19 @@ export function createPlanting(buildings: readonly Site[], olives: readonly Spot
 
   // The wind keeps the open side's plants low and its woods thin.
   const windy = createRandom(12);
-  const low = (sizeAt: SizeAt, share: number): SizeAt => (...spot) => (windy() < share ? sizeAt(...spot) * 0.75 : 0);
-  pines.push(...scatter(windy, OPEN, 13, low(pineAt, 0.6)));
-  cypresses.push(...scatter(windy, OPEN, 20, low(cypressAt, 1)));
-  bushes.push(...scatter(windy, OPEN, 6, low(bushAt, 0.9)));
+  const thinned = (sizeAt: SizeAt, left: number): SizeAt => (...spot) => (windy() < left ? sizeAt(...spot) * 0.75 : 0);
+  pines.push(...scatter(windy, OPEN, 13, thinned(pineAt, 0.6)));
+  cypresses.push(...scatter(windy, OPEN, 20, thinned(cypressAt, 1)));
+  bushes.push(...scatter(windy, OPEN, 6, thinned(bushAt, 0.9)));
   boulders.push(...scatter(windy, OPEN, 3.2, boulderAt));
-  pines.push(...scatter(windy, ISLETS, 7, (_x, y, _z, inland) => (inland > 8 && y > 6 && windy() < 0.5 ? 0.45 + windy() * 0.3 : 0)));
-  bushes.push(...scatter(windy, ISLETS, 3.5, (_x, y, _z, inland) => (inland > 4 && y > 2.5 && windy() < 0.6 ? 0.5 + windy() * 0.6 : 0)));
-  boulders.push(...scatter(windy, ISLETS, 3.2, (_x, y, _z, inland) => (inland > 1 && y < 2 && windy() < 0.5 ? 0.5 + windy() * 0.7 : 0)));
+
+  // Pines on the islets' level tops, bushes further down and boulders at the water.
+  const isletPineAt: SizeAt = (x, y, z) => (y > 6 && isLevel({ x, z }) && windy() < 0.6 ? 0.45 + windy() * 0.3 : 0);
+  const isletBushAt: SizeAt = (_x, y, _z, inland) => (inland > 4 && y > 2.5 && windy() < 0.6 ? 0.5 + windy() * 0.6 : 0);
+  const isletBoulderAt: SizeAt = (_x, y, _z, inland) => (inland > 1 && y < 2 && windy() < 0.5 ? 0.5 + windy() * 0.7 : 0);
+  pines.push(...scatter(windy, ISLETS, 5, isletPineAt));
+  bushes.push(...scatter(windy, ISLETS, 3.5, isletBushAt));
+  boulders.push(...scatter(windy, ISLETS, 3.2, isletBoulderAt));
 
   const share = <T>(all: readonly T[], part: number, parts: number) => all.filter((_, i) => i % parts === part);
   // The last number of each only has to differ, so that no two kinds share their shapes and turns.

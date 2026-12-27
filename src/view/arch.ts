@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { archSections } from '../cruise/archRock';
 import { createRandom } from '../random';
+import { archSections } from './archRock';
 import { createGroundMaterial } from './ground';
 
 const SIDES = 28;

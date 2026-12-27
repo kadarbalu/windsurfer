@@ -253,8 +253,9 @@ const cragginess = (x: number, z: number) =>
 
 function landHeight(x: number, z: number, inland: number) {
   // High shores are cliffs: steeper, with an uneven face and a clifftop that rises and dips.
-  const cliff = smooth((shoreHeight(x, z) - 9) / 8);
-  const edge = shoreHeight(x, z) * (1 + 0.22 * cliff * Math.sin(x * 0.027 + 0.8));
+  const shore = shoreHeight(x, z);
+  const cliff = smooth((shore - 9) / 8);
+  const edge = shore * (1 + 0.22 * cliff * Math.sin(x * 0.027 + 0.8));
   const upFace = smooth((inland * (1 + 0.5 * cliff * cragginess(x, z))) / (14 - 5 * cliff));
   const hills =
     6 +

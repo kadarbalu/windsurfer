@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clamp, degrees, easing, wrapAngle } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
-import { distanceToArch } from '../cruise/archRock';
 import { island } from '../cruise/island';
+import { distanceToArch } from './archRock';
 
 const DISTANCE = 7.5;
 const REST_PITCH = degrees(13);

@@ -32,6 +32,13 @@ export function inlandOfSouthCoast(x: number, metres: number): Point {
   return firstNorthOf({ x, z: south }, north, (px, pz) => island.nearestCoast(px, pz).distance <= -metres)!;
 }
 
+/** Whether the ground rises and falls less than a metre within two metres of a point. */
+export function isLevel({ x, z }: Point) {
+  const height = island.elevationAt(x, z);
+  const around = [[2, 0], [-2, 0], [0, 2], [0, -2]] as const;
+  return around.every(([dx, dz]) => Math.abs(island.elevationAt(x + dx, z + dz) - height) < 1);
+}
+
 /** The turn that makes a shape built to face south look towards a point. */
 export const facing = (from: Point, towards: Point) => Math.atan2(towards.x - from.x, towards.z - from.z);
 

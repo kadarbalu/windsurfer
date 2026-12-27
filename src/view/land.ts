@@ -35,13 +35,13 @@ export function createLand(scene: THREE.Scene) {
   const terraces = createTerraces();
   const place = (name: string) => island.landmarks.find((landmark) => landmark.name === name)!;
   const lighthouse = createLighthouse(place('Lighthouse'));
-  const ruins = place('Ruins');
+  const ruins = createRuins(place('Ruins'));
   const lamplight = createLamplight(
     [...village.litPanes, ...terraces.litPanes, ...lighthouse.litPanes],
     harbour.lamps,
     harbour.pavingHeight,
   );
-  const buildings = [...village.buildings, ...lighthouse.buildings, { ...ruins, room: 17 }];
+  const buildings = [...village.buildings, ...lighthouse.buildings, ruins.site];
   scene.add(
     createGround(),
     createArch(),
@@ -50,7 +50,7 @@ export function createLand(scene: THREE.Scene) {
     createPainted(terraces.shapes),
     createPainted(createBeachedBoats()),
     createPainted(lighthouse.shapes),
-    createPainted(createRuins(ruins)),
+    createPainted(ruins.shapes),
     ...createPlanting(buildings, terraces.olives),
     ...lamplight.parts,
     ...lighthouse.parts,

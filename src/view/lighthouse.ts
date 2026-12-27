@@ -12,13 +12,23 @@ import { shade } from './shapes';
 const WHITE = [0xe9e2d2, 0xffffff] as const;
 const RED = 0xc8452f;
 const DARK = 0x2f3a42;
+/** In metres above its foot. */
 const TOWER_HEIGHT = 19;
 const LAMP_HEIGHT = TOWER_HEIGHT + 1.9;
 const SECONDS_PER_TURN = 14;
+/** Metres until the light has faded away. */
 const BEAM_LENGTH = 130;
 
 const round = (top: number, bottom: number, height: number, y: number, sides = 14) =>
   new THREE.CylinderGeometry(top, bottom, height, sides).translate(0, y + height / 2, 0);
+
+/** Thin upright posts in a circle, standing at height `y`. */
+const ringOfPosts = (count: number, radius: number, width: number, height: number, y: number) =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2;
+    const post = new THREE.BoxGeometry(width, height, width);
+    return shade(post.translate(Math.cos(angle) * radius, y + height / 2, Math.sin(angle) * radius), DARK);
+  });
 
 /** Two opposite beams that fade out along their length. */
 function createBeams() {
@@ -63,15 +73,9 @@ export function createLighthouse(at: Point) {
     shade(new THREE.BoxGeometry(1.2, 2.2, 0.4).translate(0, 1.1, 2.95), RED),
     // The gallery and its rail, the lantern room and its roof.
     shade(round(2.9, 2.5, 0.5, TOWER_HEIGHT), DARK),
-    ...Array.from({ length: 12 }, (_, i) => {
-      const angle = (i / 12) * Math.PI * 2;
-      return shade(new THREE.BoxGeometry(0.08, 1, 0.08).translate(Math.cos(angle) * 2.75, TOWER_HEIGHT + 1, Math.sin(angle) * 2.75), DARK);
-    }),
+    ...ringOfPosts(12, 2.75, 0.08, 1, TOWER_HEIGHT + 0.5),
     shade(new THREE.TorusGeometry(2.75, 0.06, 4, 24).rotateX(Math.PI / 2).translate(0, TOWER_HEIGHT + 1.5, 0), DARK),
-    ...Array.from({ length: 6 }, (_, i) => {
-      const angle = (i / 6) * Math.PI * 2;
-      return shade(new THREE.BoxGeometry(0.12, 2.4, 0.12).translate(Math.cos(angle) * 1.5, TOWER_HEIGHT + 1.7, Math.sin(angle) * 1.5), DARK);
-    }),
+    ...ringOfPosts(6, 1.5, 0.12, 3.1, TOWER_HEIGHT + 0.5),
     shade(new THREE.ConeGeometry(2, 1.5, 14).translate(0, TOWER_HEIGHT + 3.6, 0), RED),
     shade(new THREE.SphereGeometry(0.28, 8, 6).translate(0, TOWER_HEIGHT + 4.5, 0), DARK),
   ];

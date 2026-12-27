@@ -1,4 +1,4 @@
-import { island } from './island';
+import { island } from '../cruise/island';
 
 /** Height of the rock's middle at the top of the arch, and how thick it is there, in metres. */
 const TOP = 25;
