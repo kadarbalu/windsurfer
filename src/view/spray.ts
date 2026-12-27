@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import type { Daylight } from './daylight';
 
 const DROPS = 900;
 const DROPS_PER_SECOND = 900;
@@ -14,7 +15,7 @@ const RAIL = 0.3;
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
 /** The water that flies off both sides of the board while it planes. */
-export function createSpray(scene: THREE.Scene) {
+export function createSpray(scene: THREE.Scene, daylight: Daylight) {
   const positions = new Float32Array(DROPS * 3).fill(-1);
   /** The height of the water each drop left, where it ends. */
   const waters = new Float32Array(DROPS);
@@ -26,7 +27,7 @@ export function createSpray(scene: THREE.Scene) {
   const watersPlaced = new THREE.BufferAttribute(waters, 1).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('water', watersPlaced);
   geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-  const uniforms = { uPixelsPerMetre: { value: 1 } };
+  const uniforms = { ...daylight.uniforms, uPixelsPerMetre: { value: 1 } };
   const drops = new THREE.Points(
     geometry,
     new THREE.ShaderMaterial({
@@ -51,11 +52,12 @@ export function createSpray(scene: THREE.Scene) {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform vec3 uOnWhite;
         varying float vShown;
         varying float vMist;
         void main() {
           float round = 1.0 - smoothstep(mix(0.25, 0.0, vMist), 0.5, length(gl_PointCoord - 0.5));
-          gl_FragColor = vec4(0.96, 0.99, 1.0, mix(0.85, 0.22, vMist) * round * vShown);
+          gl_FragColor = vec4(vec3(0.96, 0.99, 1.0) * uOnWhite, mix(0.85, 0.22, vMist) * round * vShown);
           #include <colorspace_fragment>
         }
       `,

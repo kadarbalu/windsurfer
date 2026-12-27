@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import { createChaseCamera } from './camera';
+import { createDaylight } from './daylight';
 import { createDrawnSwell } from './drawnSwell';
 import { createLand } from './land';
 import { createRig } from './rig';
 import { createSea } from './sea';
-import { createSky, HAZE } from './sky';
+import { createSky } from './sky';
 import { createSpray } from './spray';
 import { createWake } from './wake';
 import { createWaterChart } from './waterChart';
@@ -18,16 +19,15 @@ export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
-  // Distant land fades into the horizon's haze.
-  scene.fog = new THREE.Fog(HAZE, 400, 5000);
   const chase = createChaseCamera();
-  const sky = createSky(scene);
+  const daylight = createDaylight();
+  const sky = createSky(scene, daylight);
   const swell = createDrawnSwell(createWaterChart());
-  const sea = createSea(scene, swell);
+  const sea = createSea(scene, swell, daylight);
   createLand(scene);
-  const wake = createWake(scene, swell);
-  const rig = createRig(scene);
-  const spray = createSpray(scene);
+  const wake = createWake(scene, swell, daylight);
+  const rig = createRig(scene, daylight);
+  const spray = createSpray(scene, daylight);
 
   return {
     look: chase.look,
@@ -46,13 +46,14 @@ export function createView(canvas: HTMLCanvasElement) {
       chase.camera.updateProjectionMatrix();
     },
     draw(state: CruiseState, seconds: number, looking: boolean) {
+      daylight.update(state);
       swell.update(state);
       sea.update(state, seconds);
       wake.update(state, seconds);
       rig.update(state, seconds);
       spray.update(state, seconds);
       chase.update(state, seconds, looking);
-      sky.update(chase.camera.position);
+      sky.update(chase.camera.position, seconds);
       renderer.render(scene, chase.camera);
     },
   };
