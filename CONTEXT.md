@@ -36,6 +36,10 @@ _Avoid_: Storm, boost
 Skimming over the water with the board lifted, once the rig is fast enough.
 _Avoid_: Flying, foiling, turbo
 
+**Swell**:
+Long, smooth waves that roll in with the prevailing wind, large on the open side and almost gone on the sheltered side.
+_Avoid_: Surf, chop, waves (too general)
+
 **Loop**:
 One complete trip along the island's whole coast, about ten minutes long.
 _Avoid_: Lap, circuit

@@ -23,4 +23,15 @@ Measured on 2026-12-27 for #4, in a test browser without a graphics card, so onl
 | Script time in a frame | about 1 ms |
 | Building the scene at the start | about 0.8 s |
 
+For #7 the swell needs a finer sea surface. Measured on 2026-12-27, before and after, in the same test browser:
+
+| What | Before | After |
+| --- | --- | --- |
+| Triangles drawn, off the beach | 395,000 | 416,000 |
+| Time for a whole frame there, drawn without a graphics card | about 102 ms | about 125 ms |
+| Script time in a frame | about 1.6 ms | about 1.6 ms |
+| Building the scene at the start | about 0.8 s | about 1.0 s |
+
+No figure from a real computer has been noted since the swell and the spray were added.
+
 The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are drawn once.

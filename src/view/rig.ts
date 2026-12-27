@@ -228,13 +228,13 @@ export function createRig(scene: THREE.Scene) {
       const skipping = lift * (0.6 * Math.sin(time * 11) + 0.4 * Math.sin(time * 17.3));
       rig.position.set(
         state.position.x,
-        FLOAT_HEIGHT + 0.03 * Math.sin(time * 1.7) + PLANING_HEIGHT * lift + 0.012 * skipping,
+        state.height + FLOAT_HEIGHT + 0.03 * Math.sin(time * 1.7) + PLANING_HEIGHT * lift + 0.012 * skipping,
         state.position.z,
       );
       rig.rotation.set(
-        0.015 * Math.sin(time * 1.3) + PLANING_PITCH * lift + 0.006 * skipping,
+        state.pitch + 0.015 * Math.sin(time * 1.3) + PLANING_PITCH * lift + 0.006 * skipping,
         -state.heading,
-        0.02 * Math.sin(time * 1.1) - FULL_BANK * turn,
+        -state.roll + 0.02 * Math.sin(time * 1.1) - FULL_BANK * turn,
         'YXZ',
       );
 

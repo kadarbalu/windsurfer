@@ -16,11 +16,15 @@ const between = (low: number, high: number) => low + Math.random() * (high - low
 /** The water that flies off both sides of the board while it planes. */
 export function createSpray(scene: THREE.Scene) {
   const positions = new Float32Array(DROPS * 3).fill(-1);
+  /** The height of the water each drop left, where it ends. */
+  const waters = new Float32Array(DROPS);
   const velocities = new Float32Array(DROPS * 3);
   const sizes = new Float32Array(DROPS).map((_, i) => (i % MIST_EVERY ? between(0.02, 0.06) : between(0.25, 0.5)));
   const geometry = new THREE.BufferGeometry();
   const placed = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('position', placed);
+  const watersPlaced = new THREE.BufferAttribute(waters, 1).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('water', watersPlaced);
   geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
   const uniforms = { uPixelsPerMetre: { value: 1 } };
   const drops = new THREE.Points(
@@ -31,6 +35,7 @@ export function createSpray(scene: THREE.Scene) {
       depthWrite: false,
       vertexShader: /* glsl */ `
         attribute float size;
+        attribute float water;
         uniform float uPixelsPerMetre;
         varying float vShown;
         varying float vMist;
@@ -38,8 +43,10 @@ export function createSpray(scene: THREE.Scene) {
           vMist = smoothstep(0.1, 0.25, size);
           vec4 seen = modelViewMatrix * vec4(position, 1.0);
           // Drops fade as they fall back into the water, and rest hidden below it.
-          vShown = smoothstep(0.0, 0.12, position.y);
+          vShown = smoothstep(0.0, 0.12, position.y - water);
           gl_PointSize = size * uPixelsPerMetre / -seen.z;
+          // Drawn a little nearer, or the water would cut wide puffs off in a straight line.
+          seen.z += size;
           gl_Position = projectionMatrix * seen;
         }
       `,
@@ -68,23 +75,24 @@ export function createSpray(scene: THREE.Scene) {
   /** Moves a drop along its arc, until it falls into the water. */
   function fly(drop: number, seconds: number) {
     const i = drop * 3;
-    if (positions[i + 1]! < 0) return;
+    if (positions[i + 1]! < waters[drop]!) return;
     velocities[i + 1]! -= GRAVITY * seconds;
     for (let axis = 0; axis < 3; axis++) positions[i + axis]! += velocities[i + axis]! * seconds;
   }
 
   /** Throws one drop from a rail of the board, as if it had left `ago` seconds ago. */
-  function throwDrop({ position, heading, speed }: CruiseState, ago: number) {
+  function throwDrop({ position, height, heading, speed }: CruiseState, ago: number) {
     const [forwardX, forwardZ] = [Math.sin(heading), -Math.cos(heading)];
     const side = Math.random() < 0.5 ? -1 : 1;
     const back = between(BREAKS_FROM, BREAKS_TO) + speed * ago;
     const outwards = side * between(0.6, 2.4);
     // The board drags the water along a little.
     const along = speed * between(0.15, 0.45);
+    waters[next] = height;
     positions.set(
       [
         position.x - forwardX * back - forwardZ * side * RAIL,
-        0.06,
+        height + 0.06,
         position.z - forwardZ * back + forwardX * side * RAIL,
       ],
       next * 3,
@@ -102,7 +110,7 @@ export function createSpray(scene: THREE.Scene) {
       for (let drop = 0; drop < DROPS; drop++) fly(drop, seconds);
       due = state.planing ? due + DROPS_PER_SECOND * seconds : 0;
       for (; due >= 1; due--) throwDrop(state, Math.random() * seconds);
-      placed.needsUpdate = true;
+      placed.needsUpdate = watersPlaced.needsUpdate = true;
     },
   };
 }

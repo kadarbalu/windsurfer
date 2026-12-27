@@ -1,4 +1,4 @@
-import { clamp } from '../angles';
+import { clamp, smooth } from '../angles';
 
 /** Metres: x grows eastwards, z grows southwards. The prevailing wind comes from the north. */
 export interface Point {
@@ -167,7 +167,6 @@ function nearestShore(x: number, z: number): NearestShore {
   return nearest;
 }
 
-const smooth = (t: number) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 /** 1 at a place, falling smoothly to 0 around it. */
 const near = (x: number, z: number, place: Point, reachX: number, reachZ = reachX) =>
   Math.exp(-(((x - place.x) / reachX) ** 2) - ((z - place.z) / reachZ) ** 2);

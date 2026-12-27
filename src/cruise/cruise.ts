@@ -3,6 +3,7 @@ import { homing } from './homing';
 import { island, type Point } from './island';
 import { slideAlongShore } from './landfall';
 import { speedFactor } from './speedCurve';
+import { swellAt } from './swell';
 import { createWind, type Wind } from './wind';
 
 /** What the player asks of the rig. */
@@ -17,12 +18,20 @@ export interface Intent {
 
 /**
  * Everything a viewer needs to show the cruise.
- * Angles are radians clockwise from north, seen from above.
+ * Angles are in radians. The heading is clockwise from north, seen from above.
  */
 export interface CruiseState {
+  /** Seconds since the cruise began. Returning to the start doesn't turn it back. */
+  readonly time: number;
   /** Metres from the middle of the island: x grows eastwards, z grows southwards. */
   readonly position: { readonly x: number; readonly z: number };
   readonly heading: number;
+  /** Metres that the swell lifts the rig above still water. */
+  readonly height: number;
+  /** How far the swell tips the nose up. */
+  readonly pitch: number;
+  /** How far the swell tips the board over to the right. */
+  readonly roll: number;
   /** Metres per second. */
   readonly speed: number;
   /** 1 with the sail pulled fully in, 0 with it let right out. */
@@ -133,14 +142,22 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
       // Blend the last two steps, so motion stays smooth between them.
       const blend = clamp(elapsed / STEP - steps, 0, 1);
       const mix = (from: number, to: number) => from + (to - from) * blend;
+      const time = Math.max(0, (steps - 1 + blend) * STEP);
+      const position = { x: mix(previous.x, current.x), z: mix(previous.z, current.z) };
+      const heading = wrapAngle(previous.heading + wrapAngle(current.heading - previous.heading) * blend);
+      const { height, risingEast, risingSouth } = swellAt(position.x, position.z, time);
       return {
-        position: { x: mix(previous.x, current.x), z: mix(previous.z, current.z) },
-        heading: wrapAngle(previous.heading + wrapAngle(current.heading - previous.heading) * blend),
+        time,
+        position,
+        heading,
+        height,
+        pitch: Math.atan(risingEast * Math.sin(heading) - risingSouth * Math.cos(heading)),
+        roll: -Math.atan(risingEast * Math.cos(heading) + risingSouth * Math.sin(heading)),
         speed: mix(previous.speed, current.speed),
         sailIn: mix(previous.sailIn, current.sailIn),
         sailAngle: mix(previous.sailAngle, current.sailAngle),
         planing: current.planing,
-        wind: windAt(Math.max(0, (steps - 1 + blend) * STEP)),
+        wind: windAt(time),
       };
     },
     advance(intent, seconds) {
