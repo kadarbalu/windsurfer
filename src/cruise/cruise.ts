@@ -103,8 +103,14 @@ function step(motion: Motion, intent: Intent, wind: Wind): Motion {
  */
 export function createCruise({ seed, start = island.start }: { seed: number; start?: Start }): Cruise {
   const windAt = createWind(seed);
-  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: restingSailAngle(wrapAngle(start.heading - windAt(0).from), 0) };
-  let current = atStart;
+  /** At rest at the start, with the sail hanging as the wind of that time holds it. */
+  const atStart = (time: number): Motion => ({
+    ...start,
+    speed: 0,
+    sailIn: 0,
+    sailAngle: restingSailAngle(wrapAngle(start.heading - windAt(time).from), 0),
+  });
+  let current = atStart(0);
   let previous = current;
   let elapsed = 0;
   let steps = 0;
@@ -124,7 +130,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
       };
     },
     advance(intent, seconds) {
-      if (intent.returnToStart) previous = current = atStart;
+      if (intent.returnToStart) previous = current = atStart(steps * STEP);
       elapsed += seconds;
       // The small allowance keeps rounding in `elapsed` from delaying a step by a frame.
       while ((steps + 1) * STEP <= elapsed + 1e-7) {

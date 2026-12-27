@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { degrees, wrapAngle } from '../angles';
 import { createCruise, type CruiseState } from './cruise';
-import { IDLE, holdCourse, offshore, sail } from './testSailing';
+import { FRAME, IDLE, LET_OUT, holdCourse, offshore, sail, turnTo } from './testSailing';
 
 /** The wind once a second for half an hour. */
 function windOver30Minutes(seed: number) {
@@ -31,11 +31,34 @@ test('gusts and shifts vary around the prevailing wind and stay within its limit
 });
 
 test('the wind never changes suddenly', () => {
-  const winds = windOver30Minutes(4);
-  for (let i = 1; i < winds.length; i++) {
-    expect(Math.abs(winds[i]!.speed - winds[i - 1]!.speed)).toBeLessThan(0.6);
-    expect(Math.abs(wrapAngle(winds[i]!.from - winds[i - 1]!.from))).toBeLessThan(degrees(1.5));
+  const cruise = createCruise({ seed: 4 });
+  let before = cruise.state.wind;
+  let [fastestGust, fastestShift] = [0, 0];
+  for (let frame = 0; frame < (10 * 60) / FRAME; frame++) {
+    cruise.advance(IDLE, FRAME);
+    const { wind } = cruise.state;
+    fastestGust = Math.max(fastestGust, Math.abs(wind.speed - before.speed) / FRAME);
+    fastestShift = Math.max(fastestShift, Math.abs(wrapAngle(wind.from - before.from)) / FRAME);
+    before = wind;
   }
+  // Both are for each second, but measured from frame to frame, so a jump can't hide.
+  expect(fastestGust).toBeLessThan(0.6);
+  expect(fastestShift).toBeLessThan(degrees(1.5));
+});
+
+test('shifts can be felt: a let-out sail swings with them', () => {
+  const cruise = offshore();
+  turnTo(cruise, 60);
+  sail(cruise, LET_OUT, 5);
+  const shifts: number[] = [];
+  for (let second = 0; second < 120; second++) {
+    sail(cruise, IDLE, 1);
+    const { heading, sailAngle, wind } = cruise.state;
+    // It streams away from the wind like a flag.
+    expect(Math.abs(wrapAngle(heading - sailAngle - wind.from))).toBeLessThan(degrees(2));
+    shifts.push(wrapAngle(wind.from - PREVAILING.from));
+  }
+  expect(Math.max(...shifts) - Math.min(...shifts)).toBeGreaterThan(degrees(8));
 });
 
 test('another seed brings another wind', () => {

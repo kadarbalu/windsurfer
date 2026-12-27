@@ -1,3 +1,4 @@
+import { toDegrees } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
 
 const KMH_PER_METRE_A_SECOND = 3.6;
@@ -32,7 +33,7 @@ export function createSailingDisplay() {
       if (display.hidden) return;
       // The arrow points where the wind is going.
       const downwind = state.wind.from + Math.PI - viewDirection;
-      arrow.setAttribute('transform', `rotate(${((downwind * 180) / Math.PI).toFixed(1)})`);
+      arrow.setAttribute('transform', `rotate(${toDegrees(downwind).toFixed(1)})`);
       wind.textContent = inKmh(state.wind.speed);
       speed.textContent = inKmh(state.speed);
     },

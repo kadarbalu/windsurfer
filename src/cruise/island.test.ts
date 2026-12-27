@@ -38,6 +38,11 @@ test('returning to the start restores the starting position at any time', () => 
   // The rig goes back, but the wind blows on.
   const { position, heading, speed, sailIn } = cruise.state;
   expect(start).toMatchObject({ position, heading, speed, sailIn });
+
+  // The let-out sail already hangs where the present wind holds it.
+  const { sailAngle } = cruise.state;
+  sail(cruise, IDLE, 1);
+  expect(Math.abs(cruise.state.sailAngle - sailAngle)).toBeLessThan(degrees(1.5));
 });
 
 test('sailing out to sea always leads back to the island', () => {

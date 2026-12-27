@@ -13,6 +13,9 @@ export const PREVAILING_WIND: Wind = { from: 0, speed: 8 };
 /** Gusts add up to this share of the prevailing wind's speed. */
 const STRONGEST_GUST = 0.25;
 const WIDEST_SHIFT = degrees(10);
+/** The gust waves, from -1 to 1, bring a gust above the first level and its full strength at the second. */
+const GUST_BEGINS = 0.1;
+const GUST_PEAKS = 0.9;
 
 /** Gives the wind at any moment of a cruise, in seconds from its start. The same seed always brings the same wind. */
 export function createWind(seed: number): (time: number) => Wind {
@@ -25,7 +28,7 @@ export function createWind(seed: number): (time: number) => Wind {
   const [shiftA, shiftB] = [wave(113, 3), wave(61, 4)];
 
   return (time) => {
-    const rise = clamp((0.55 * gustA(time) + 0.45 * gustB(time) - 0.1) / 0.8, 0, 1);
+    const rise = clamp((0.55 * gustA(time) + 0.45 * gustB(time) - GUST_BEGINS) / (GUST_PEAKS - GUST_BEGINS), 0, 1);
     const gust = rise * rise * (3 - 2 * rise);
     return {
       from: PREVAILING_WIND.from + WIDEST_SHIFT * (0.6 * shiftA(time) + 0.4 * shiftB(time)),
