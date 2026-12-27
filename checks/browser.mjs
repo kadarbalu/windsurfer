@@ -14,13 +14,41 @@ try {
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  // Listen in on whatever the page sends to the speakers.
+  await page.addInitScript(() => {
+    window.ears = [];
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to === this.context.destination && this.context instanceof AudioContext) {
+        const ear = new AnalyserNode(this.context, { fftSize: 32768 });
+        connect.call(this, ear);
+        window.ears.push(ear);
+      }
+      return connect.call(this, to, ...rest);
+    };
+  });
   await page.goto(`file://${pagePath}`);
   await page.waitForFunction(() => window.game);
 
   const cruise = () => page.evaluate(() => window.game.state);
   const shoot = (name) => page.screenshot({ path: `${output}${name}.png` });
+  /** How loud the page is on average over the last moment, or undefined before it has any sound. */
+  const loudness = () =>
+    page.evaluate(() => {
+      const [ear] = window.ears;
+      if (!ear || ear.context.state !== 'running') return undefined;
+      const samples = new Float32Array(ear.fftSize);
+      ear.getFloatTimeDomainData(samples);
+      return Math.sqrt(samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length);
+    });
+  /** Long enough for a change to settle and fill the moment that `loudness` hears. */
+  const listen = async () => {
+    await page.waitForTimeout(1800);
+    return loudness();
+  };
   const start = await cruise();
   await shoot('start');
+  assert.equal(await page.evaluate(() => window.ears.length), 0, 'no sound is started before a key or click');
 
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.game.state.speed > 3, null, { timeout: 60_000 });
@@ -66,15 +94,26 @@ try {
   await page.keyboard.press('h');
   assert.equal(await display.isVisible(), true, 'H shows it again');
 
+  const heard = await listen();
+  assert.ok(heard > 0.001, `sound plays after the first key (${heard})`);
+  await page.keyboard.press('m');
+  const muted = await listen();
+  assert.ok(muted < heard / 100, `M mutes the sound (${muted} after ${heard})`);
+  await page.keyboard.press('m');
+  const restored = await listen();
+  assert.ok(restored > heard / 4, `M restores the sound (${restored} after ${heard})`);
+
   await page.keyboard.press('r');
   await page.waitForFunction((x) => Math.abs(window.game.state.position.x - x) < 1, start.position.x, { timeout: 10_000 });
   await shoot('returned');
+  const atRest = await listen();
 
   await page.keyboard.down('ArrowUp');
   // It can take most of a minute for a gust to come.
   await page.waitForFunction(() => window.game.state.planing, null, { timeout: 180_000 });
   await page.keyboard.up('ArrowUp');
-  await page.waitForTimeout(1500); // For the board to lift and the spray to fly.
+  const planing = await listen(); // The board lifts and the spray flies meanwhile.
+  assert.ok(planing > atRest * 3, `planing is much louder than lying still (${planing} against ${atRest})`);
   await shoot('planing');
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });
