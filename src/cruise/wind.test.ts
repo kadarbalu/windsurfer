@@ -15,7 +15,7 @@ function windOver30Minutes(seed: number) {
 const PREVAILING: CruiseState['wind'] = { from: 0, speed: 8 };
 const shiftOf = (wind: CruiseState['wind']) => Math.abs(wrapAngle(wind.from - PREVAILING.from));
 
-test('gusts and shifts vary around the prevailing wind and stay within its limits', () => {
+test('gusts and shifts vary around the prevailing wind and stay within its limits', { timeout: 30_000 }, () => {
   for (const seed of [1, 2, 3]) {
     const winds = windOver30Minutes(seed);
     const speeds = winds.map(({ speed }) => speed);

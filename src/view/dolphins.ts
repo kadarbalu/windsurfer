@@ -3,9 +3,9 @@ import { degrees } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
 import { island, type Point } from '../cruise/island';
 import { swellAt } from '../cruise/swell';
-import { createRandom, type Random } from '../random';
+import { between, createRandom, type Random } from '../random';
 import type { Daylight } from './daylight';
-import { between, createDrops } from './drops';
+import { createDrops } from './drops';
 import { createPainted, createRibbon, shade } from './shapes';
 
 const POD = 4;

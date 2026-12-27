@@ -1,9 +1,8 @@
 import * as THREE from 'three';
+import { between } from '../random';
 import type { Daylight } from './daylight';
 
 const GRAVITY = 6;
-
-export const between = (low: number, high: number) => low + Math.random() * (high - low);
 
 /** One drop as it leaves the water. */
 export interface Drop {

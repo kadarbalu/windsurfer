@@ -3,7 +3,7 @@ import { degrees } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
 import { island } from '../cruise/island';
 import { swellAt } from '../cruise/swell';
-import { createBoat, MAST_TOP } from './boats';
+import { createBoat, MAST_AT, MAST_TOP } from './boats';
 import type { Daylight } from './daylight';
 import { createHalos } from './lamplight';
 import { createPainted } from './shapes';
@@ -41,7 +41,7 @@ export function createSailboats(scene: THREE.Scene) {
         boat.rotation.x = ROLL * 0.3 * Math.sin(turn * 0.83 + 1);
         boat.updateMatrix();
         // An anchor light burns at the top of the mast.
-        top.set(0, MAST_TOP + 0.1, -0.9).applyMatrix4(boat.matrix);
+        top.set(0, MAST_TOP + 0.1, MAST_AT).applyMatrix4(boat.matrix);
         places.setXYZ(i, top.x, top.y, top.z);
       });
       places.needsUpdate = true;

@@ -1,9 +1,9 @@
+import { between } from '../random';
+
 /** Seconds of quiet between one gull's calls and the next. */
 const SHORTEST_QUIET = 9;
 const LONGEST_QUIET = 26;
 const FIRST_CALL_AFTER = 4;
-
-const between = (low: number, high: number) => low + Math.random() * (high - low);
 
 /** Gulls that call now and then, from near and far and from either side. */
 export function createGulls(context: BaseAudioContext, output: AudioNode) {

@@ -19,11 +19,16 @@ const HAUNTS = [
   { x: 990, z: 0, gulls: 5, above: 7 },
   { x: 640, z: 250, gulls: 4, above: 8 },
 ];
+type Haunt = (typeof HAUNTS)[number];
 /** Metres per second. */
 const SPEED = 8.5;
 /** A little larger than life, so that they can be made out from the water. */
 const SIZE = 1.6;
 const GRAVITY = 9.8;
+/** Gulls in one haunt rise and sink together, each at least this many metres above the one below. */
+const LAYER = 1.7;
+/** Seconds between the places from which a gull's direction and turning are read. */
+const MOMENT = 0.1;
 /** Metres from the body to the bend in each wing, and to its tip. */
 const BEND = 0.42;
 const TIP = 1.0;
@@ -53,11 +58,11 @@ function createGull() {
 }
 
 /** One gull's wandering circles, as a place for every moment. They never end, so it never appears or vanishes. */
-function createFlight({ x, z, above }: (typeof HAUNTS)[number], random: Random) {
+function createFlight({ x, z, above }: Haunt, random: Random) {
   const radius = 13 + random() * 13;
   const way = random() < 0.5 ? -1 : 1;
   const turning = (way * SPEED) / radius;
-  const [start, driftA, driftB, rise] = [random() * 6.3, random() * 6.3, random() * 6.3, random() * 6.3];
+  const [start, driftA, driftB] = [random() * 6.3, random() * 6.3, random() * 6.3];
   const wander = 12 + random() * 12;
   const across = (time: number) => ({
     x: x + wander * Math.sin(time * 0.071 + driftA) + radius * Math.cos(turning * time + start),
@@ -72,22 +77,32 @@ function createFlight({ x, z, above }: (typeof HAUNTS)[number], random: Random) 
     }
   }
   if (island.sailboats.some((boat) => Math.hypot(boat.x - x, boat.z - z) < reach + 8)) ground = Math.max(ground, MAST_TOP);
-  const height = ground + above + 3 + random() * 9;
   return {
-    at: (time: number, target: THREE.Vector3) => {
+    /** The lowest that it may fly on average, as it rises and sinks by 3 metres. */
+    lowest: ground + above + 3,
+    at: (time: number, height: number, target: THREE.Vector3) => {
       const place = across(time);
-      return target.set(place.x, height + 3 * Math.sin(time * 0.21 + rise), place.z);
+      return target.set(place.x, height + 3 * Math.sin(time * 0.21 + x), place.z);
     },
     /** From 0 while it glides to 1 while it beats its wings. */
-    effort: (time: number) => smooth((Math.sin(time * 0.37 + rise) + Math.sin(time * 0.23 + driftA) - 0.35) * 1.6),
+    effort: (time: number) => smooth((Math.sin(time * 0.37 + driftB) + Math.sin(time * 0.23 + driftA) - 0.35) * 1.6),
     beat: start,
   };
+}
+
+/** The gulls of one haunt, each at its own height, so that they never meet. */
+function createFlock(haunt: Haunt, random: Random) {
+  const flights = Array.from({ length: haunt.gulls }, () => createFlight(haunt, random));
+  let height = 0;
+  return flights
+    .sort((a, b) => a.lowest - b.lowest)
+    .map((flight) => ({ ...flight, height: (height = Math.max(flight.lowest, height + LAYER)) }));
 }
 
 /** Seagulls circling over the coast, gliding and now and then beating their wings. */
 export function createSeagulls(scene: THREE.Scene) {
   const random = createRandom(71);
-  const flights = HAUNTS.flatMap((haunt) => Array.from({ length: haunt.gulls }, () => createFlight(haunt, random)));
+  const flights = HAUNTS.flatMap((haunt) => createFlock(haunt, random));
   const shape = createGull();
   /** How steeply the inner and the outer part of each gull's wings rise. */
   const slopes = new THREE.InstancedBufferAttribute(new Float32Array(flights.length * 2), 2).setUsage(THREE.DynamicDrawUsage);
@@ -111,13 +126,12 @@ export function createSeagulls(scene: THREE.Scene) {
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
   place.scale.setScalar(SIZE);
-  const MOMENT = 0.1;
   return {
     update({ time }: CruiseState) {
       flights.forEach((flight, i) => {
-        flight.at(time - MOMENT, before);
-        flight.at(time, now);
-        flight.at(time + MOMENT, after);
+        flight.at(time - MOMENT, flight.height, before);
+        flight.at(time, flight.height, now);
+        flight.at(time + MOMENT, flight.height, after);
         const [inX, inZ] = [(now.x - before.x) / MOMENT, (now.z - before.z) / MOMENT];
         const [outX, outZ] = [(after.x - now.x) / MOMENT, (after.z - now.z) / MOMENT];
         const speed = Math.hypot(outX, outZ);

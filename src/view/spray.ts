@@ -1,7 +1,8 @@
 import type * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import { between } from '../random';
 import type { Daylight } from './daylight';
-import { between, createDrops } from './drops';
+import { createDrops } from './drops';
 
 const DROPS = 900;
 const DROPS_PER_SECOND = 900;

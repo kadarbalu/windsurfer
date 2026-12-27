@@ -234,13 +234,10 @@ const KEELS = [...BOATS, ...SAILBOATS].map(({ x, z, heading, length, halfWidth }
   return { from: end(-1), to: end(1), halfWidth };
 });
 
-function nearestShore(x: number, z: number): NearestShore {
-  let nearest = nearestLand(x, z);
-  for (const { from, to, halfWidth } of KEELS) {
-    nearest = closer(nearest, nearestRound(x, z, nearestOnSegment(x, z, from, to), halfWidth));
-  }
-  return nearest;
-}
+const nearestBoat = (x: number, z: number): NearestShore =>
+  KEELS.map(({ from, to, halfWidth }) => nearestRound(x, z, nearestOnSegment(x, z, from, to), halfWidth)).reduce(closer);
+
+const nearestShore = (x: number, z: number) => closer(nearestLand(x, z), nearestBoat(x, z));
 
 /** 1 at a place, falling smoothly to 0 around it. */
 const near = (x: number, z: number, place: Point, reachX: number, reachZ = reachX) =>
@@ -317,7 +314,7 @@ export const island = {
   quay: QUAY,
   /** The boats moored in the harbour. */
   boats: BOATS,
-  /** The sailboats at anchor along the sheltered side. */
+  /** The sailboats at anchor off the beach, the harbour and the coves. */
   sailboats: SAILBOATS,
   arch: ARCH,
   islets: ISLETS,
@@ -327,6 +324,8 @@ export const island = {
   nearestShore,
   /** Like `nearestShore`, but for land alone, without the boats. */
   nearestLand: (x: number, z: number) => nearestLand(x, z),
+  /** Like `nearestShore`, but for the boats alone. */
+  nearestBoat,
   /** Like `nearestLand`, but for the main island alone, without piers, islets and the arch's pillar. */
   nearestCoast,
   elevationAt,

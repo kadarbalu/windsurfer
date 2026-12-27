@@ -1,6 +1,9 @@
 /** Gives another number from 0 up to 1 each time it is called. */
 export type Random = () => number;
 
+/** A number somewhere between two others, another one on every visit. */
+export const between = (low: number, high: number) => low + Math.random() * (high - low);
+
 /** Random numbers from 0 to 1 that come out the same on every visit. */
 export function createRandom(seed: number): Random {
   let state = seed;

@@ -17,11 +17,12 @@ const STATIONS = 10;
 const STERN_SHORT = 1 / 3;
 /** From the water up to the lowest part of the rail, in metres. */
 const DEPTH = { fishing: 0.85, rowing: 0.5, sailing: 1.05 };
-/** From the water up to the top of a sailboat's mast, in metres. */
+/** From the water up to the top of a sailboat's mast, and where along the boat it stands (negative is towards the bow), in metres. */
 export const MAST_TOP = 13;
+export const MAST_AT = -0.9;
 
 /** What stands on a sailboat's deck: cabin, cockpit, mast, stays and the sails, furled under covers. */
-function createYachtFittings(deck: number, cover: number) {
+function createSailboatFittings(deck: number, cover: number) {
   const box = (width: number, height: number, depth: number, y: number, z: number) =>
     new THREE.BoxGeometry(width, height, depth).translate(0, y + height / 2, z);
   /** A thin rod between two points. */
@@ -31,8 +32,8 @@ function createYachtFittings(deck: number, cover: number) {
       .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.normalize()))
       .translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
   };
-  const [mastAt, boomHeight] = [-0.9, deck + 1.5];
-  const head = new THREE.Vector3(0, MAST_TOP - 0.4, mastAt);
+  const boomHeight = deck + 1.5;
+  const head = new THREE.Vector3(0, MAST_TOP - 0.4, MAST_AT);
   const bow = new THREE.Vector3(0, deck + 0.45, -4.8);
   const metal = [0xb9c0c6, 0xe8ecee] as const;
   return [
@@ -42,12 +43,12 @@ function createYachtFittings(deck: number, cover: number) {
     shade(box(1.7, 0.05, 2.3, deck, 2.9), ...WOOD),
     ...[-1, 1].map((side) => shade(box(0.18, 0.38, 2.5, deck, 2.9).translate(side * 0.95, 0, 0), 0xffffff)),
     shade(new THREE.TorusGeometry(0.42, 0.04, 5, 14).translate(0, deck + 0.75, 3.5), ...metal),
-    shade(rod(new THREE.Vector3(0, deck, mastAt), new THREE.Vector3(0, MAST_TOP, mastAt), 0.075), ...metal),
-    shade(rod(new THREE.Vector3(0, boomHeight, mastAt), new THREE.Vector3(0, boomHeight, 3), 0.06), ...metal),
+    shade(rod(new THREE.Vector3(0, deck, MAST_AT), new THREE.Vector3(0, MAST_TOP, MAST_AT), 0.075), ...metal),
+    shade(rod(new THREE.Vector3(0, boomHeight, MAST_AT), new THREE.Vector3(0, boomHeight, 3), 0.06), ...metal),
     shade(new THREE.CapsuleGeometry(0.17, 3.3, 3, 7).rotateX(Math.PI / 2).translate(0, boomHeight + 0.17, 1), cover),
     // The spreaders, the stays and the rolled-up foresail.
-    shade(box(1.7, 0.05, 0.1, MAST_TOP * 0.58, mastAt), ...metal),
-    ...[-1, 1].map((side) => shade(rod(new THREE.Vector3(side * 1.45, deck, mastAt + 0.2), head, 0.018), ...metal)),
+    shade(box(1.7, 0.05, 0.1, MAST_TOP * 0.58, MAST_AT), ...metal),
+    ...[-1, 1].map((side) => shade(rod(new THREE.Vector3(side * 1.45, deck, MAST_AT + 0.2), head, 0.018), ...metal)),
     shade(rod(new THREE.Vector3(0, deck + 0.3, 4.5), head, 0.018), ...metal),
     shade(rod(bow, head.clone().lerp(bow, 0.06), 0.07), 0xf4efe2, 0xffffff),
   ];
@@ -97,7 +98,7 @@ export function createBoat({ length, halfWidth, hull, trim, kind }: BoatStyle) {
   const bench = (z: number) =>
     shade(new THREE.BoxGeometry(halfWidth * 1.7, 0.07, 0.3).translate(0, deckHeight + 0.14, z), ...WOOD);
   if (kind === 'rowing') return [...sides, transom, deck, bench(-0.4), bench(0.7)];
-  if (kind === 'sailing') return [...sides, transom, deck, ...createYachtFittings(deckHeight, trim)];
+  if (kind === 'sailing') return [...sides, transom, deck, ...createSailboatFittings(deckHeight, trim)];
   return [
     ...sides,
     transom,
