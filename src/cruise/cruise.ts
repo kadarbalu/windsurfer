@@ -18,7 +18,7 @@ export interface Intent {
 
 /**
  * Everything a viewer needs to show the cruise.
- * Angles are radians clockwise from north, seen from above.
+ * Angles are in radians. The heading is clockwise from north, seen from above.
  */
 export interface CruiseState {
   /** Seconds since the cruise began. Returning to the start doesn't turn it back. */

@@ -11,7 +11,7 @@ const SWELL_FOLLOWED = 0.6;
 const SWELL_SECONDS = 0.5;
 const RETURN_DELAY_SECONDS = 3;
 const RETURN_SECONDS = 1.5;
-/** How far the camera stays above land and water, in metres. */
+/** How far the camera stays above land and still water, in metres. Over swell it is always higher than this. */
 const HEADROOM = 1;
 const GROUND_MARGIN = 4;
 const BACK_OFF_SECONDS = 0.8;

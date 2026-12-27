@@ -37,8 +37,32 @@ test.each([
   for (let i = 1; i < sizes.length; i++) expect(Math.abs(sizes[i]! - sizes[i - 1]!)).toBeLessThan(sizes[0]! / 3);
 });
 
-test('the swell dies down towards the shore', () => {
-  expect(riseAndFall({ x: 200, z: -224 })).toBeLessThan(0.1);
+test('close along the western end too, the swell changes gradually', () => {
+  const sizes = Array.from({ length: 26 }, (_, i) => riseAndFall({ x: -930, z: -250 + i * 20 }));
+  expect(sizes[0]! - sizes.at(-1)!).toBeGreaterThan(0.4);
+  for (let i = 1; i < sizes.length; i++) expect(Math.abs(sizes[i]! - sizes[i - 1]!)).toBeLessThan(0.2);
+});
+
+test('the swell dies down gradually towards the shore', () => {
+  // From the foot of the cliffs straight out to sea.
+  const sizes = Array.from({ length: 12 }, (_, i) => riseAndFall({ x: 200, z: -224 - i * 10 }));
+  expect(sizes[0]).toBeLessThan(0.1);
+  expect(sizes.at(-1)).toBeGreaterThan(1);
+  for (let i = 1; i < sizes.length; i++) expect(Math.abs(sizes[i]! - sizes[i - 1]!)).toBeLessThan(0.5);
+});
+
+test('the swell rolls in with the prevailing wind, from the north', () => {
+  const [north, south] = [-460, -450].map((z) => {
+    const cruise = floatingAt({ x: 100, z });
+    return Array.from({ length: 240 }, () => {
+      sail(cruise, IDLE, 0.25);
+      return cruise.state.height;
+    });
+  });
+  /** How badly the second place repeats, a little over a second later, what the first one did. */
+  const mismatch = (first: number[], second: number[]) =>
+    first.slice(0, -5).reduce((sum, height, i) => sum + Math.abs(height - second[i + 5]!), 0);
+  expect(mismatch(north!, south!)).toBeLessThan(mismatch(south!, north!) / 3);
 });
 
 test('the rig tilts with the water under it', () => {
