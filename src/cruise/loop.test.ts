@@ -66,3 +66,30 @@ test('the sea arch has room to sail through', () => {
   expect(tightest).toBeGreaterThan(10);
   expect(island.nearestShore(island.arch.pillar.x, island.arch.pillar.z).distance).toBeLessThan(0);
 });
+
+test('the rig can sail through the arch both ways', () => {
+  for (const seed of [1, 2, 3]) {
+    const cruise = createCruise({ seed, start: { x: 740, z: -232, heading: degrees(-90) } });
+    let tightest = Infinity;
+    const measure = () => (tightest = Math.min(tightest, shoreDistance(cruise)));
+    for (const x of [651, 560, 651, 740]) {
+      sailTo(cruise, { x, z: -230 }, measure);
+    }
+    // Never so close that the shore touches the rig.
+    expect(tightest).toBeGreaterThan(2.5);
+  }
+});
+
+test('the rig can weave between the islets', () => {
+  const [big, middle, small] = [{ x: 985, z: -45 }, { x: 1035, z: 35 }, { x: 965, z: 75 }];
+  for (const islet of [big, middle, small]) expect(island.nearestShore(islet.x, islet.z).distance).toBeLessThan(0);
+  // In and out of the gaps, then all the way round the outermost islet.
+  const weave = [
+    { x: 940, z: 15 }, { x: 1000, z: 15 }, { x: 1040, z: -20 }, { x: 1085, z: 30 }, { x: 1040, z: 85 },
+    { x: 1000, z: 55 }, { x: 990, z: 10 }, { x: 930, z: 30 }, { x: 940, z: 110 }, { x: 1010, z: 110 },
+  ];
+  for (const seed of [1, 2, 3]) {
+    const cruise = createCruise({ seed, start: { x: 920, z: -20, heading: degrees(90) } });
+    for (const next of weave) sailTo(cruise, next, () => expect(shoreDistance(cruise)).toBeGreaterThan(0));
+  }
+});

@@ -11,6 +11,7 @@ Open the page with `#fps` at the end of its address and sail along the beach. Ev
 | Date | Ticket | Computer | Picture | Average | Slowest frame |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | #4 | MacBook Air M1 (2020) | not noted | smooth by eye, no figure noted | not noted |
+| 2026-12-27 | #10 | MacBook Air M1 (2020) | not noted | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -46,6 +47,17 @@ For #10 the scenery covers the whole sheltered side. Plants more than 330 metres
 | Script time in a frame | about 1.3 ms | about 2.1 ms |
 | Building the scene at the start | about 0.9 s | about 1.6 s |
 
-No figure from a real computer has been noted since the spray, the swell, the changing light and the village were added.
+For #11 the open side has its finished scenery too. Measured in the same way:
+
+| What | Before | After |
+| --- | --- | --- |
+| Triangles drawn, off the beach | 481,000 | 555,000 |
+| Triangles drawn, off the cliffs, looking along the island | 218,000 | 257,000 |
+| Draw calls, from four viewpoints | 84 to 130 | 84 to 132 |
+| Time for a whole frame, drawn without a graphics card, off the beach | about 139 ms | about 155 ms |
+| Script time in a frame | about 2.0 ms | about 2.4 ms |
+| Building the scene at the start | about 1.7 s | about 2.2 s |
+
+No figure from a real computer has been noted since the open side was finished.
 
 The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.

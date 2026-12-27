@@ -4,7 +4,7 @@ import type { Daylight } from './daylight';
 import { GLASS } from './houses';
 import { join, shade } from './shapes';
 
-const WARM = 0xffc46b;
+export const WARM = 0xffc46b;
 
 /** A soft round glow, white in the middle and nothing at the edge. */
 function createGlowTexture() {
@@ -21,6 +21,18 @@ function createGlowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+/** Light adds to what lies behind it, and haze must not add more. */
+const createShine = () => ({
+  color: WARM, map: createGlowTexture(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false,
+});
+
+/** Soft glows around lamps, `size` metres across. */
+export const createHalos = (lamps: readonly THREE.Vector3Like[], size: number) =>
+  new THREE.Points(
+    new THREE.BufferGeometry().setFromPoints(lamps.map(({ x, y, z }) => new THREE.Vector3(x, y, z))),
+    new THREE.PointsMaterial({ ...createShine(), size }),
+  );
+
 /** The windows and street lamps that light up at dusk. `lamps` are the places of the bulbs, and `ground` is the height they shine on. */
 export function createLamplight(panes: THREE.BufferGeometry[], lamps: readonly THREE.Vector3Like[], ground: number) {
   const glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: WARM });
@@ -31,17 +43,12 @@ export function createLamplight(panes: THREE.BufferGeometry[], lamps: readonly T
     bulbMaterial,
   );
 
-  // Light adds to what lies behind it, and haze must not add more.
-  const shine = { color: WARM, map: createGlowTexture(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false };
-  const halos = new THREE.Points(
-    new THREE.BufferGeometry().setFromPoints(lamps.map(({ x, y, z }) => new THREE.Vector3(x, y, z))),
-    new THREE.PointsMaterial({ ...shine, size: 5 }),
-  );
+  const halos = createHalos(lamps, 5);
   const pools = new THREE.Mesh(
     mergeGeometries(
       lamps.map(({ x, z }) => new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2).translate(x, ground, z)),
     ),
-    new THREE.MeshBasicMaterial(shine),
+    new THREE.MeshBasicMaterial(createShine()),
   );
   const glowing = [halos, pools];
   return {

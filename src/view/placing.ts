@@ -1,6 +1,11 @@
 import type * as THREE from 'three';
 import { island, type Point } from '../cruise/island';
 
+/** Where something is built, and how many metres around its middle plants keep clear. */
+export interface Site extends Point {
+  readonly room: number;
+}
+
 /** Metres between tries. Nothing looked for here is reached and left again within this. */
 const STRIDE = 5;
 
