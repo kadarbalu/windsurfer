@@ -110,6 +110,23 @@ const BOATS: readonly Boat[] = [
   moor(PIERS[2]!, 40, 'right'),
 ];
 
+/** A sailboat at anchor, its bow roughly into the prevailing wind, `off` radians to the right of it. */
+const anchor = (x: number, z: number, off: number): Boat => ({ x, z, heading: off, length: 10.5, halfWidth: 1.7 });
+
+const SAILBOATS: readonly Boat[] = [
+  // Off the sandy beach.
+  anchor(-62, 214, 0.1),
+  anchor(-18, 312, -0.06),
+  anchor(-238, 212, -0.12),
+  // By the harbour and below the olive terraces.
+  anchor(386, 254, 0.08),
+  anchor(610, 274, -0.1),
+  // In and before the pine coves.
+  anchor(-526, 160, 0.14),
+  anchor(-470, 176, 0.02),
+  anchor(-826, -18, -0.05),
+];
+
 const LANDMARKS: readonly Landmark[] = [
   { name: 'Sandy beach', x: -130, z: 157 },
   { name: 'Village', x: 270, z: 192 },
@@ -211,19 +228,16 @@ function nearestLand(x: number, z: number, coast = nearestCoast(x, z)): NearestS
 }
 
 /** Each boat's middle line, from which its sides are half its width away. */
-const KEELS = BOATS.map(({ x, z, heading, length, halfWidth }) => {
+const KEELS = [...BOATS, ...SAILBOATS].map(({ x, z, heading, length, halfWidth }) => {
   const reach = length / 2 - halfWidth;
   const end = (way: number) => ({ x: x + Math.sin(heading) * reach * way, z: z - Math.cos(heading) * reach * way });
   return { from: end(-1), to: end(1), halfWidth };
 });
 
-function nearestShore(x: number, z: number): NearestShore {
-  let nearest = nearestLand(x, z);
-  for (const { from, to, halfWidth } of KEELS) {
-    nearest = closer(nearest, nearestRound(x, z, nearestOnSegment(x, z, from, to), halfWidth));
-  }
-  return nearest;
-}
+const nearestBoat = (x: number, z: number): NearestShore =>
+  KEELS.map(({ from, to, halfWidth }) => nearestRound(x, z, nearestOnSegment(x, z, from, to), halfWidth)).reduce(closer);
+
+const nearestShore = (x: number, z: number) => closer(nearestLand(x, z), nearestBoat(x, z));
 
 /** 1 at a place, falling smoothly to 0 around it. */
 const near = (x: number, z: number, place: Point, reachX: number, reachZ = reachX) =>
@@ -300,14 +314,18 @@ export const island = {
   quay: QUAY,
   /** The boats moored in the harbour. */
   boats: BOATS,
+  /** The sailboats at anchor off the beach, the harbour and the coves. */
+  sailboats: SAILBOATS,
   arch: ARCH,
   islets: ISLETS,
   /** The box that holds all the land. */
   bounds: { west: -880, east: 1060, north: -285, south: 280 },
-  /** The nearest edge of anything that stops the rig, moored boats included. */
+  /** The nearest edge of anything that stops the rig, boats included. */
   nearestShore,
   /** Like `nearestShore`, but for land alone, without the boats. */
   nearestLand: (x: number, z: number) => nearestLand(x, z),
+  /** Like `nearestShore`, but for the boats alone. */
+  nearestBoat,
   /** Like `nearestLand`, but for the main island alone, without piers, islets and the arch's pillar. */
   nearestCoast,
   elevationAt,

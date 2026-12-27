@@ -12,6 +12,7 @@ Open the page with `#fps` at the end of its address and sail along the beach. Ev
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | #4 | MacBook Air M1 (2020) | not noted | smooth by eye, no figure noted | not noted |
 | 2026-12-27 | #10 | MacBook Air M1 (2020) | not noted | 60 | 18 ms |
+| 2026-12-27 | #12 | MacBook Air M1 (2020) | 1359 × 922, 535,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -58,6 +59,17 @@ For #11 the open side has its finished scenery too. Measured in the same way:
 | Script time in a frame | about 2.0 ms | about 2.4 ms |
 | Building the scene at the start | about 1.7 s | about 2.2 s |
 
-No figure from a real computer has been noted since the open side was finished.
+For #12 the sea has seagulls, dolphins and sailboats at anchor. Measured in the same way:
+
+| What | Before | After |
+| --- | --- | --- |
+| Triangles drawn, off the beach | 555,000 | 567,000 |
+| Triangles drawn, off the cliffs, looking along the island | 257,000 | 266,000 |
+| Draw calls, from these two viewpoints | 131 and 104 | 137 and 106 |
+| Time for a whole frame, drawn without a graphics card, off the beach | about 181 ms | about 176 ms |
+| Script time in a frame | about 2.7 ms | about 3.6 ms |
+| Building the scene at the start | about 2.5 s | about 2.4 s |
+
+The time for a whole frame varies by more than this difference from one run to the next.
 
 The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.

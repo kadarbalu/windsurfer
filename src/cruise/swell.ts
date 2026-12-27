@@ -56,7 +56,7 @@ export function swellSize(x: number, z: number): number {
   const sheltered =
     smooth((z + SHELTER_GROWS_WITHIN) / (2 * SHELTER_GROWS_WITHIN)) *
     (1 - smooth((beyond + WEAKENS_INSIDE) / (WEAKENS_INSIDE + GONE_PAST)));
-  const offshore = smooth(island.nearestShore(x, z).distance / SHORE_REACH);
+  const offshore = smooth(island.nearestLand(x, z).distance / SHORE_REACH);
   return (1 - (1 - CALMEST) * sheltered) * offshore;
 }
 

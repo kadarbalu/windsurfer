@@ -3,7 +3,7 @@ import { degrees } from '../angles';
 import { createCruise } from './cruise';
 import { createRandom } from '../random';
 import { island, type Point } from './island';
-import { FRAME, SAIL_IN, sail, sailTo, shoreDistance } from './testSailing';
+import { FRAME, SAIL_IN, sail, sailTo, shoreDistance, turnTo } from './testSailing';
 
 /** A place to visit, a point in the open water outside it and a point well inside. */
 const VISITS: [name: string, outside: Point, inside: Point][] = [
@@ -48,5 +48,34 @@ test('the rig bumps into the moored boats and slides off them', () => {
     // Back to the middle first, as a pier can lie between here and the way out.
     sailTo(cruise, { x: 290, z: 238 });
     sailTo(cruise, { x: 292, z: 340 });
+  }
+});
+
+test('the rig bumps into the sailboats at anchor, stays off them from every side, and can always leave', () => {
+  expect(island.sailboats.length).toBeGreaterThan(4);
+  for (const boat of island.sailboats) {
+    // Afloat in deep enough water, clear of the land.
+    expect(island.nearestLand(boat.x, boat.z).distance).toBeGreaterThan(boat.length);
+    let touched = 0;
+    for (let side = 0; side < 360; side += 30) {
+      const start = { x: boat.x + Math.sin(degrees(side)) * 14, z: boat.z - Math.cos(degrees(side)) * 14 };
+      const cruise = createCruise({ seed: 1, start: { ...start, heading: degrees(side + 180) } });
+      let closest = Infinity;
+      for (let i = 0; i < 12 / FRAME; i++) {
+        cruise.advance(SAIL_IN, FRAME);
+        const { x, z } = cruise.state.position;
+        closest = Math.min(closest, Math.hypot(x - boat.x, z - boat.z));
+        expect(shoreDistance(cruise)).toBeGreaterThan(0);
+      }
+      expect(closest).toBeGreaterThan(boat.halfWidth);
+      if (closest < boat.length / 2 + 2.5) touched++;
+      // Then away, across the wind.
+      const { x } = cruise.state.position;
+      const out = Math.sign(x - boat.x) || 1;
+      turnTo(cruise, out * 110);
+      sail(cruise, SAIL_IN, 14);
+      expect(Math.hypot(cruise.state.position.x - boat.x, cruise.state.position.z - boat.z)).toBeGreaterThan(20);
+    }
+    expect(touched).toBeGreaterThan(3);
   }
 });
