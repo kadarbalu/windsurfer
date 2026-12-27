@@ -1,0 +1,49 @@
+# Windsurfer
+
+A relaxed 3D browser game about windsurfing around a stylised Mediterranean island and enjoying the view.
+
+## Language
+
+**Windsurfer**:
+The person riding the rig, controlled by the player.
+_Avoid_: Player (that is the human at the keyboard), surfer, character
+
+**Rig**:
+The board and sail together, as the one thing the windsurfer rides.
+_Avoid_: Windsurf, boat, vehicle
+
+**Cruise**:
+Open-ended sailing with no score, goal, timer or way to lose.
+_Avoid_: Level, race, mission
+
+**Island**:
+The single landmass the windsurfer sails around, whose whole coast can be followed in a loop.
+_Avoid_: Map, world
+
+**No-go zone**:
+The range of headings too close to the wind for the rig to make progress.
+_Avoid_: Dead zone, headwind
+
+**Prevailing wind**:
+The steady main direction the wind blows from, around which gusts and small shifts vary.
+_Avoid_: Wind setting, weather
+
+**Gust**:
+A short, gentle rise in wind strength.
+_Avoid_: Storm, boost
+
+**Loop**:
+One complete trip along the island's whole coast, about ten minutes long.
+_Avoid_: Lap, circuit
+
+**Landmark**:
+A distinct place on or near the island worth sailing to see, such as the lighthouse or the sea arch.
+_Avoid_: Checkpoint, objective
+
+**Sheltered side**:
+The stretch of coast protected from the prevailing wind, with calm water and coves.
+_Avoid_: Easy side
+
+**Open side**:
+The stretch of coast facing the prevailing wind, with rolling swell.
+_Avoid_: Hard side, rough zone
