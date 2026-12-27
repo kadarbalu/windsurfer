@@ -1,4 +1,4 @@
-import { clamp, degrees, wrapAngle } from '../angles';
+import { clamp, degrees, smooth, wrapAngle } from '../angles';
 import { timeOfDayAt } from './day';
 import { homing } from './homing';
 import { island, type Point } from './island';
@@ -58,8 +58,8 @@ export interface Cruise {
 export const TURN_RATE = degrees(40);
 const SAIL_HAUL_RATE = 0.8;
 const SPEED_RESPONSE_SECONDS = 2.5;
-/** In the no-go zone the rig glides on for longer, so that it gets across when it changes sides. */
-const GLIDE_SECONDS = 5;
+/** In the no-go zone the rig keeps its speed for longer while the sail is in, so that it gets across when it changes sides. */
+const NO_GO_RESPONSE_SECONDS = 5;
 const SAIL_SWING_SECONDS = 0.35;
 /** Extra slowing, in m/s², that brings a gliding rig to a real stop. */
 const WATER_DRAG = 0.15;
@@ -104,8 +104,8 @@ function step(motion: Motion, intent: Intent, wind: Wind): Motion {
   const offWind = wrapAngle(heading - wind.from);
 
   const target = wind.speed * speedFactor(Math.abs(offWind)) * sailIn;
-  const gliding = Math.abs(offWind) < NO_GO_ANGLE && sailIn === 1;
-  const response = gliding ? GLIDE_SECONDS : SPEED_RESPONSE_SECONDS;
+  const inNoGoZone = 1 - smooth((Math.abs(offWind) - NO_GO_ANGLE) / degrees(10));
+  const response = SPEED_RESPONSE_SECONDS + (NO_GO_RESPONSE_SECONDS - SPEED_RESPONSE_SECONDS) * inNoGoZone * sailIn;
   let speedBeforeDrag = motion.speed + ((target - motion.speed) / response) * STEP;
   if (speedBeforeDrag > target) speedBeforeDrag = Math.max(target, speedBeforeDrag - WATER_DRAG * STEP);
 

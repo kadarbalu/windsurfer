@@ -1,54 +1,59 @@
-/** Below this many frames per second the picture has to become plainer. */
-const TOO_SLOW = 50;
-/** The pace is judged over this long. One slow stretch can be chance, so it takes two in a row. */
+/** Below this many frames per second the picture has to become plainer. Screens that show 50 are fast enough. */
+const TOO_SLOW = 45;
+/** The pace is judged over this long. One slow stretch can come from a single stall, so it takes two in a row. */
 const STRETCH_SECONDS = 1.5;
 /** The first frames are always slow, so they don't count. */
 const WARM_UP_SECONDS = 2;
-/** A frame counts for no longer than this, so that a single stall weighs little. */
-const LONGEST_FRAME_SECONDS = 1;
-/** Two steps have to bring at least this gain, or something else holds the pace down, such as a battery saver. */
+/** All the steps together have to bring at least this gain, or something else sets the pace, such as a battery saver. */
 const WORTHWHILE = 1.1;
-/** After giving up it tries again only if the pace falls to this share of what it was. */
+/** Where the steps brought nothing, only a pace below this share of what it was then counts as too slow. */
 const MUCH_WORSE = 0.8;
 
 /**
- * Finds how rich a picture this computer can draw at a good pace: from 0, the fullest, to `plainest`.
- * It mostly goes one way, because a picture that keeps changing would distract.
+ * Finds how plain a picture this computer needs for a good pace: from 0, the fullest, to `plainest`.
+ * It goes one way, because a picture that keeps changing would distract. It goes back only where that brought nothing.
  */
-export function createPaceKeeper(plainest: number, choose: (level: number) => void) {
-  let level = 0;
+export function createPaceKeeper(plainest: number, choose: (plainness: number) => void) {
+  let plainness = 0;
   let warmUp = WARM_UP_SECONDS;
   let frames = 0;
   let seconds = 0;
   let wasSlow = false;
-  /** The pace measured at each level so far, in frames per second. */
-  let paces: number[] = [];
-  let gaveUpAt = Infinity;
+  let tooSlow = TOO_SLOW;
+  /** The pace with the fullest picture, if every step since then followed at once. Older paces belong to other places. */
+  let paceBefore: number | undefined;
 
   const change = (to: number) => {
-    level = to;
-    choose(level);
+    plainness = to;
+    choose(plainness);
+  };
+  const forget = () => {
+    frames = seconds = 0;
+    wasSlow = false;
+    paceBefore = undefined;
   };
 
+  /** Judges a stretch by its frames per second. */
   function judge(pace: number) {
-    const slow = pace < TOO_SLOW && pace < gaveUpAt * MUCH_WORSE;
-    const twice = slow && wasSlow;
-    wasSlow = slow && !twice;
-    if (!twice) return;
-    if (gaveUpAt < Infinity) paces = [];
-    gaveUpAt = Infinity;
-    paces[level] = pace;
-    const before = paces[level - 2];
-    if (before !== undefined && pace < before * WORTHWHILE) {
-      gaveUpAt = pace;
-      change(level - 2);
-    } else if (level < plainest) change(level + 1);
+    if (pace >= tooSlow) return forget();
+    wasSlow = !wasSlow;
+    if (wasSlow) return;
+    if (plainness < plainest) {
+      if (plainness === 0) paceBefore = pace;
+      change(plainness + 1);
+    } else if (paceBefore !== undefined && pace < paceBefore * WORTHWHILE) {
+      tooSlow = pace * MUCH_WORSE;
+      forget();
+      change(0);
+    } else paceBefore = undefined;
   }
 
   return {
-    get level() {
-      return level;
+    get plainness() {
+      return plainness;
     },
+    /** Starts judging afresh, after the page was hidden or changed its size. */
+    forget,
     /** Counts a frame that took this many seconds. */
     add(frameSeconds: number) {
       if (warmUp > 0) {
@@ -56,10 +61,11 @@ export function createPaceKeeper(plainest: number, choose: (level: number) => vo
         return;
       }
       frames++;
-      seconds += Math.min(frameSeconds, LONGEST_FRAME_SECONDS);
+      seconds += frameSeconds;
       if (seconds < STRETCH_SECONDS) return;
-      judge(frames / seconds);
+      const pace = frames / seconds;
       frames = seconds = 0;
+      judge(pace);
     },
   };
 }

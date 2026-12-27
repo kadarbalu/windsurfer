@@ -13,7 +13,7 @@ import { createView } from './view/view';
 
 declare global {
   interface Window {
-    /** Read-only look at the running cruise, for the browser check. */
+    /** Read-only look at the running game, for the browser check. */
     game: { readonly state: CruiseState; readonly viewDirection: number; readonly plainness: number };
   }
 }
@@ -34,7 +34,7 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
   const cruise = createCruise({ seed: Date.now() });
   const view = createView(canvas);
   const frameRate = createFrameRate(canvas);
-  const pace = createPaceKeeper(RICHNESS.length - 1, (level) => view.setRichness(RICHNESS[level]!));
+  const pace = createPaceKeeper(RICHNESS.length - 1, (plainness) => view.setRichness(RICHNESS[plainness]!));
   const sound = createSound();
   // From the start, so that a key held while the cruise begins counts at once.
   const held = createHeldKeys();
@@ -46,11 +46,14 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
       return view.direction;
     },
     get plainness() {
-      return pace.level;
+      return pace.plainness;
     },
   };
 
-  const resize = () => view.resize(innerWidth, innerHeight, devicePixelRatio);
+  const resize = () => {
+    view.resize(innerWidth, innerHeight, devicePixelRatio);
+    pace.forget();
+  };
   addEventListener('resize', resize);
   resize();
 
@@ -69,7 +72,10 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
 
   /** When the last frame was drawn, or undefined if none was since the page last showed. */
   let last: number | undefined;
-  document.addEventListener('visibilitychange', () => (last = undefined));
+  document.addEventListener('visibilitychange', () => {
+    last = undefined;
+    pace.forget();
+  });
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) return;

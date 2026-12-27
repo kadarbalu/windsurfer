@@ -46,7 +46,7 @@ for (const [name, route] of Object.entries({ eastwards: EASTWARDS, westwards: WE
 
 test('the upwind stretch is short and forgiving in any wind', () => {
   // Round the island's western end, the longer of the two ways north.
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 13; seed++) {
     const cruise = createCruise({ seed, start: { x: -885, z: 75, heading: degrees(-54) } });
     let slowest = Infinity;
     for (const next of [{ x: -880, z: -60 }, { x: -830, z: -180 }]) {

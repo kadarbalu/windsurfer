@@ -72,31 +72,33 @@ For #12 the sea has seagulls, dolphins and sailboats at anchor. Measured in the 
 
 The time for a whole frame varies by more than this difference from one run to the next.
 
-For #14 plants are drawn with fewer faces from 240 metres on, instead of 330. Measured all round the island at 17:00, before and after, in the same test browser. At 1:00 the figures are the same within 1%.
+The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.
 
-| Where | Triangles before | Triangles after | Whole frame after, drawn without a graphics card |
-| --- | --- | --- | --- |
-| Beach | 567,000 | 453,000 | about 177 ms |
-| Village | 354,000 | 354,000 | about 141 ms |
-| Olive terraces | 428,000 | 400,000 | about 142 ms |
-| Islets | 276,000 | 274,000 | about 107 ms |
-| Sea arch | 671,000 | 589,000 | about 208 ms |
-| Limestone cliffs | 649,000 | 449,000 | about 169 ms |
-| Lighthouse | 439,000 | 249,000 | about 105 ms |
-| West cove | 810,000 | 810,000 | about 191 ms |
-| Pine cove | 782,000 | 551,000 | about 196 ms |
+For #14 the plants are drawn in squares of 150 metres instead of strips across the whole island, so fewer of them need all their faces. A square is drawn with fewer faces only when all its plants are more than 130 metres away. Measured all round the island in late afternoon light, before and after, in the same test browser. Sunset and night cost the same within 1%.
+
+| Where | Triangles before | Triangles after | Draw calls before | Draw calls after | Whole frame after, drawn without a graphics card |
+| --- | --- | --- | --- | --- | --- |
+| Beach | 567,000 | 492,000 | 137 | 203 | about 189 ms |
+| Village | 354,000 | 337,000 | 122 | 153 | about 150 ms |
+| Olive terraces | 428,000 | 325,000 | 104 | 117 | about 137 ms |
+| Islets | 276,000 | 243,000 | 96 | 98 | about 114 ms |
+| Sea arch | 671,000 | 620,000 | 161 | 271 | about 210 ms |
+| Limestone cliffs | 649,000 | 419,000 | 130 | 196 | about 185 ms |
+| Lighthouse | 439,000 | 203,000 | 95 | 93 | about 104 ms |
+| West cove | 810,000 | 580,000 | 170 | 221 | about 171 ms |
+| Pine cove | 782,000 | 517,000 | 158 | 252 | about 202 ms |
+
+These figures show which places are heaviest. Only a real computer shows the frame rate there.
 
 ## On a slower computer
 
-The game measures its own pace. After two slow stretches in a row, below 50 frames per second, it draws a plainer picture: fewer pixels, simpler plants nearby and shadows that are drawn again less often. There are three such steps. They are not taken back later, because a picture that keeps changing would distract. The exception is when two steps bring less than 10%: then something else sets the pace, such as a battery saver, and the fuller picture returns.
+The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
 
 | Step | Whole frame off the beach, drawn without a graphics card |
 | --- | --- |
-| Fullest | about 172 ms |
-| 1 | about 150 ms |
-| 2 | about 118 ms |
-| 3 | about 104 ms |
+| Fullest | about 189 ms |
+| 1 | about 151 ms |
+| 2 | about 120 ms |
+| 3 | about 95 ms |
 
-A graphics card gains more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height.
-
-The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.
+A graphics card should gain more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height.

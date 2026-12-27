@@ -9,8 +9,8 @@ const CURVE: ReadonlyArray<readonly [angle: number, factor: number]> = [
   [0, 0],
   [NO_GO_DEGREES, 0],
   // Steep, so that sailing just outside the no-go zone already goes well.
-  [50, 0.76],
-  [70, 0.9],
+  [50, 0.72],
+  [70, 0.88],
   [100, 1],
   [120, 1],
   [150, 0.75],
