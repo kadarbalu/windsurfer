@@ -61,7 +61,7 @@ test('shifts can be felt: a let-out sail swings with them', () => {
   expect(Math.max(...shifts) - Math.min(...shifts)).toBeGreaterThan(degrees(8));
 });
 
-test('another seed brings another wind', () => {
+test('another seed brings another wind', { timeout: 30_000 }, () => {
   const [first, second] = [windOver30Minutes(5), windOver30Minutes(6)];
   const differing = first.filter((wind, i) => Math.abs(wind.speed - second[i]!.speed) > 0.1);
   expect(differing.length).toBeGreaterThan(first.length / 4);

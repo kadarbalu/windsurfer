@@ -124,6 +124,9 @@ try {
   await page.keyboard.press('h');
   assert.equal(await display.isVisible(), true, 'H shows it again');
 
+  // This browser draws without a graphics card, so the picture has to become plainer.
+  await page.waitForFunction(() => window.game.plainness > 0, null, { timeout: 60_000 });
+
   const heard = await listen();
   assert.ok(heard > 0.001, `sound plays after the first key (${heard})`);
   await page.keyboard.press('m');
