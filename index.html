@@ -9,6 +9,14 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb4d8; }
       canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
       canvas:active { cursor: grabbing; }
+      #sailing-display {
+        position: fixed; top: 16px; right: 16px; display: flex; align-items: center; gap: 12px;
+        padding: 10px 16px 10px 10px; border-radius: 16px; background: #06324a99; color: #fff;
+        font: 500 16px/1.4 system-ui, sans-serif; pointer-events: none;
+      }
+      #sailing-display[hidden] { display: none; }
+      #sailing-display dl { display: grid; grid-template-columns: auto auto; gap: 0 10px; margin: 0; }
+      #sailing-display dd { margin: 0; min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
       p {
         position: fixed; inset: auto 0 20px; margin: 0; padding: 0 16px; text-align: center;
         font: 500 16px/1.5 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #06324a;
@@ -18,7 +26,7 @@
   </head>
   <body>
     <canvas aria-label="A windsurfer off the island"></canvas>
-    <p>↑ pull the sail in to go · ↓ let it out to stop · ← → steer · drag to look around · R back to the start</p>
+    <p>↑ pull the sail in to go · ↓ let it out to stop · ← → steer · drag to look around · R back to the start · H hide wind and speed</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

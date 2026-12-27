@@ -3,6 +3,7 @@ import { homing } from './homing';
 import { island, type Point } from './island';
 import { slideAlongShore } from './landfall';
 import { speedFactor } from './speedCurve';
+import { createWind, type Wind } from './wind';
 
 /** What the player asks of the rig. */
 export interface Intent {
@@ -28,8 +29,8 @@ export interface CruiseState {
   readonly sailIn: number;
   /** How far the sail is swung from the board's centre line. Positive is to the right. */
   readonly sailAngle: number;
-  /** `from` is the direction the wind blows from; speed is in metres per second. */
-  readonly wind: { readonly from: number; readonly speed: number };
+  /** The wind the rig feels now, gusts and shifts included. */
+  readonly wind: Wind;
 }
 
 export interface Cruise {
@@ -37,7 +38,6 @@ export interface Cruise {
   advance(intent: Intent, seconds: number): void;
 }
 
-const WIND = { from: 0, speed: 8 };
 const TURN_RATE = degrees(40);
 const SAIL_HAUL_RATE = 0.8;
 const SPEED_RESPONSE_SECONDS = 2.5;
@@ -69,15 +69,15 @@ function restingSailAngle(offWind: number, sailIn: number): number {
   return Math.sign(offWind) * (letOut + (pulledIn - letOut) * sailIn);
 }
 
-function step(motion: Motion, intent: Intent): Motion {
-  const home = homing(motion, WIND.from);
+function step(motion: Motion, intent: Intent, wind: Wind): Motion {
+  const home = homing(motion, wind.from);
   const turnRate = intent.steer * TURN_RATE * (1 - home.strength) + home.turnRate * home.strength;
   const heading = wrapAngle(motion.heading + turnRate * STEP);
   const sailIn = clamp(motion.sailIn + intent.sail * SAIL_HAUL_RATE * STEP, 0, 1);
 
-  const offWind = wrapAngle(heading - WIND.from);
+  const offWind = wrapAngle(heading - wind.from);
 
-  const target = WIND.speed * speedFactor(Math.abs(offWind)) * sailIn;
+  const target = wind.speed * speedFactor(Math.abs(offWind)) * sailIn;
   let speed = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
   if (speed > target) speed = Math.max(target, speed - WATER_DRAG * STEP);
 
@@ -99,10 +99,11 @@ function step(motion: Motion, intent: Intent): Motion {
 
 /**
  * Starts a cruise at rest with the sail let out, off the beach unless told otherwise.
- * The seed is for the wind's variations; today's steady wind has none to draw.
+ * The seed decides how the wind varies.
  */
-export function createCruise({ start = island.start }: { seed: number; start?: Start }): Cruise {
-  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: restingSailAngle(wrapAngle(start.heading - WIND.from), 0) };
+export function createCruise({ seed, start = island.start }: { seed: number; start?: Start }): Cruise {
+  const windAt = createWind(seed);
+  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: restingSailAngle(wrapAngle(start.heading - windAt(0).from), 0) };
   let current = atStart;
   let previous = current;
   let elapsed = 0;
@@ -119,7 +120,7 @@ export function createCruise({ start = island.start }: { seed: number; start?: S
         speed: mix(previous.speed, current.speed),
         sailIn: mix(previous.sailIn, current.sailIn),
         sailAngle: mix(previous.sailAngle, current.sailAngle),
-        wind: WIND,
+        wind: windAt(Math.max(0, (steps - 1 + blend) * STEP)),
       };
     },
     advance(intent, seconds) {
@@ -128,7 +129,7 @@ export function createCruise({ start = island.start }: { seed: number; start?: S
       // The small allowance keeps rounding in `elapsed` from delaying a step by a frame.
       while ((steps + 1) * STEP <= elapsed + 1e-7) {
         previous = current;
-        current = step(current, intent);
+        current = step(current, intent, windAt(steps * STEP));
         steps++;
       }
     },

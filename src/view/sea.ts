@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import { PREVAILING_WIND } from '../cruise/wind';
 import { createDepthChart } from './depthChart';
 import { NOISE_GLSL, paint } from './glsl';
 import { SKY_GLSL } from './sky';
@@ -29,7 +30,11 @@ export function createSea(scene: THREE.Scene) {
     uChart: { value: chart.texture },
     uChartArea: { value: chart.area },
     uTime: { value: 0 },
-    uDownwind: { value: new THREE.Vector2() },
+    // The ripples keep to the prevailing wind. Turning them with each shift would drag the whole pattern sideways.
+    uDownwind: {
+      value: new THREE.Vector2(-Math.sin(PREVAILING_WIND.from), Math.cos(PREVAILING_WIND.from)),
+    },
+    uRoughness: { value: 1 },
   };
   const sea = new THREE.Mesh(
     createSurface(),
@@ -46,6 +51,7 @@ export function createSea(scene: THREE.Scene) {
       fragmentShader: /* glsl */ `
         uniform float uTime;
         uniform vec2 uDownwind;
+        uniform float uRoughness;
         uniform sampler2D uChart;
         uniform vec4 uChartArea;
         varying vec3 vWorld;
@@ -87,7 +93,7 @@ export function createSea(scene: THREE.Scene) {
           vec3 view = toCamera / distance;
 
           // Ripples smaller than a pixel would shimmer, so they fade with distance.
-          float detail = 1.0 / (1.0 + distance * 0.012);
+          float detail = uRoughness / (1.0 + distance * 0.012);
           float e = 0.12 + distance * 0.004;
           float h = ripples(vWorld.xz);
           vec2 slope = vec2(ripples(vWorld.xz + vec2(e, 0.0)) - h, ripples(vWorld.xz + vec2(0.0, e)) - h) / e;
@@ -131,7 +137,8 @@ export function createSea(scene: THREE.Scene) {
   return {
     update(state: CruiseState, seconds: number) {
       uniforms.uTime.value += seconds;
-      uniforms.uDownwind.value.set(-Math.sin(state.wind.from), Math.cos(state.wind.from));
+      // Gusts roughen the water.
+      uniforms.uRoughness.value = (state.wind.speed / PREVAILING_WIND.speed) ** 2;
       sea.position.set(state.position.x, 0, state.position.z);
     },
   };

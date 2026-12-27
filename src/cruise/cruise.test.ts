@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { degrees } from '../angles';
 import { createCruise } from './cruise';
-import { IDLE, LET_OUT, SAIL_IN, offshore, sail, turnTo } from './testSailing';
+import { IDLE, LET_OUT, SAIL_IN, holdCourse, offshore, sail, turnTo } from './testSailing';
 
 test('pulling the sail in gets a resting rig moving in side wind', () => {
   const cruise = createCruise({ seed: 1 });
@@ -14,9 +14,9 @@ test('pulling the sail in gets a resting rig moving in side wind', () => {
 
 function steadySpeedAt(angle: number) {
   const cruise = offshore();
-  turnTo(cruise, angle);
-  sail(cruise, SAIL_IN, 40);
-  return cruise.state.speed;
+  holdCourse(cruise, angle, 15);
+  // Long enough for gusts to even out.
+  return holdCourse(cruise, angle, 40);
 }
 
 test('side wind is faster than sailing close to the wind, on either side', () => {
