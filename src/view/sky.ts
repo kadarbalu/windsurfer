@@ -1,10 +1,16 @@
 import * as THREE from 'three';
+import { clamp, smooth } from '../angles';
 import { island } from '../cruise/island';
 import type { Daylight } from './daylight';
 import { NOISE_GLSL, paint } from './glsl';
 
-/** The land's shadows are drawn again this often. The sun hardly moves in between, and they cost a lot. */
-const SHADOW_SECONDS = 2;
+/** Shadows cost a lot to draw, so they are drawn again only after this long, in seconds. */
+const LONGEST_SHADOW_PAUSE = 2;
+const SHORTEST_SHADOW_PAUSE = 0.4;
+/** How long the land's shadows can wait: long shadows from a low sun or moon move faster, and would jump. */
+const shadowPause = (lampHeight: number) =>
+  clamp(LONGEST_SHADOW_PAUSE * (lampHeight / 0.4) ** 2, SHORTEST_SHADOW_PAUSE, LONGEST_SHADOW_PAUSE);
+
 
 /** GLSL giving the clear sky's colour in a direction. The sea reflects the same sky. It needs the daylight's uniforms. */
 export const SKY_GLSL = /* glsl */ `
@@ -142,8 +148,10 @@ export function createSky(scene: THREE.Scene, daylight: Daylight) {
       beam.position.copy(middle).addScaledVector(daylight.lamp, 1500);
       beam.intensity = daylight.beamStrength;
       soft.intensity = daylight.softStrength;
+      // The shadows of a low sun or moon are faint, as the sky lights them from every side.
+      beam.shadow.intensity = 0.45 + 0.55 * smooth(daylight.lamp.y / 0.3);
       shadowsAge += seconds;
-      if (shadowsAge > SHADOW_SECONDS) {
+      if (shadowsAge > shadowPause(daylight.lamp.y)) {
         beam.shadow.needsUpdate = true;
         shadowsAge = 0;
       }

@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { clamp, degrees, smooth } from '../angles';
+import { degrees, smooth } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
-
-const HOURS = 24;
+import { HOURS_IN_DAY as HOURS } from '../cruise/day';
 
 /** How everything is lit at one time of day. Colours are as in a paint program. */
 interface Light {
@@ -162,9 +161,14 @@ export function createDaylight() {
       placeMoon(moon, timeOfDay);
       const byDay = sun.y > 0;
       lamp.copy(byDay ? sun : moon);
+      if (!byDay) {
+        // The moon rises silver, even while the sky is still red.
+        tones.beam.set(NIGHT.beam);
+        tones.glint.set(NIGHT.glint);
+      }
       const shine = byDay ? smooth(sun.y / 0.2) : smooth(-sun.y / 0.12) * smooth(moon.y / 0.15);
       uniforms.uLampShine.value = shine;
-      uniforms.uStars.value = clamp(stars!, 0, 1);
+      uniforms.uStars.value = stars!;
       daylight.beamStrength = beam! * shine;
       daylight.softStrength = soft!;
     },
