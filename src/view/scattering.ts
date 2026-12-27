@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createRandom, type Random } from '../random';
 import type { Detail } from './plants';
+import { RICHNESS } from './richness';
 import { PAINTED } from './shapes';
 
 /** Where one plant, boulder or parasol stands. */
@@ -12,8 +13,6 @@ export interface Spot {
   readonly size: number;
 }
 
-/** From this far away, in metres, plants are drawn with fewer faces. */
-const FAR = 330;
 /** How far the camera has to come back before the finer plants return, as a share of that distance. */
 const HYSTERESIS = 0.08;
 /** Neighbours along this many metres of coast are drawn together, so whatever is out of view costs nothing. */
@@ -37,7 +36,10 @@ function copyTo(shape: THREE.BufferGeometry, spots: readonly Spot[], middle: THR
   return copies;
 }
 
-/** Puts a shape on every spot, piece by piece along the coast. Each piece has its own shape, simpler from afar. */
+/**
+ * Puts a shape on every spot, piece by piece along the coast. Each piece has its own shape, simpler from afar:
+ * `drawFinelyWithin` sets from how far.
+ */
 export function plantAlong(
   shapeOf: (random: Random, detail: Detail) => THREE.BufferGeometry,
   spots: readonly Spot[],
@@ -56,8 +58,13 @@ export function plantAlong(
     (['near', 'far'] as const).forEach((detail) => {
       // The same random numbers for both, so that little changes when one takes over from the other.
       const copies = copyTo(shapeOf(createRandom(pieceSeed), detail), members, middle, pieceSeed);
-      drawn.addLevel(copies, detail === 'near' ? 0 : FAR, HYSTERESIS);
+      drawn.addLevel(copies, detail === 'near' ? 0 : RICHNESS[0]!.finePlants, HYSTERESIS);
     });
     return drawn;
   });
+}
+
+/** Draws planted pieces nearer than this many metres with all their faces. */
+export function drawFinelyWithin(metres: number, planted: readonly THREE.LOD[]) {
+  for (const { levels } of planted) levels[1]!.distance = metres;
 }

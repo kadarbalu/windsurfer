@@ -32,7 +32,8 @@ function sailLoop(route: Point[], seed: number) {
 }
 
 for (const [name, route] of Object.entries({ eastwards: EASTWARDS, westwards: WESTWARDS })) {
-  test.each([1, 2, 3])(`a loop ${name} takes about ten minutes, with a new landmark about every minute (wind %i)`, (seed) => {
+  // The last two winds make the upwind stretch hardest.
+  test.each([1, 2, 3, 8, 13])(`a loop ${name} takes about ten minutes, with a new landmark about every minute (wind %i)`, (seed) => {
     const { minutes, sightings } = sailLoop(route, seed);
     expect(minutes).toBeGreaterThan(8.5);
     expect(minutes).toBeLessThan(11.5);
@@ -42,6 +43,22 @@ for (const [name, route] of Object.entries({ eastwards: EASTWARDS, westwards: WE
     expect(Math.max(...waits)).toBeLessThan(100);
   });
 }
+
+test('the upwind stretch is short and forgiving in any wind', () => {
+  // Round the island's western end, the longer of the two ways north.
+  for (let seed = 1; seed <= 12; seed++) {
+    const cruise = createCruise({ seed, start: { x: -885, z: 75, heading: degrees(-54) } });
+    let slowest = Infinity;
+    for (const next of [{ x: -880, z: -60 }, { x: -830, z: -180 }]) {
+      sailTo(cruise, next, () => {
+        // Changing sides takes the rig through the no-go zone, but it glides across.
+        if (cruise.state.time > 10) slowest = Math.min(slowest, cruise.state.speed);
+      });
+    }
+    expect(cruise.state.time).toBeLessThan(100);
+    expect(slowest).toBeGreaterThan(2);
+  }
+});
 
 test('the island is much longer across the wind than along it', () => {
   // Close in from open sea on each side, through the middle of the island.

@@ -10,7 +10,9 @@ import { createLamplight } from './lamplight';
 import { createLighthouse } from './lighthouse';
 import { inlandOfSouthCoast, put } from './placing';
 import { createPlanting } from './planting';
+import type { Richness } from './richness';
 import { createRuins } from './ruins';
+import { drawFinelyWithin } from './scattering';
 import { createPainted } from './shapes';
 import { createTerraces } from './terraces';
 import { createVillage } from './village';
@@ -42,6 +44,7 @@ export function createLand(scene: THREE.Scene) {
     harbour.pavingHeight,
   );
   const buildings = [...village.buildings, ...lighthouse.buildings, ruins.site];
+  const planting = createPlanting(buildings, terraces.olives);
   scene.add(
     createGround(),
     createArch(),
@@ -51,11 +54,12 @@ export function createLand(scene: THREE.Scene) {
     createPainted(createBeachedBoats()),
     createPainted(lighthouse.shapes),
     createPainted(ruins.shapes),
-    ...createPlanting(buildings, terraces.olives),
+    ...planting,
     ...lamplight.parts,
     ...lighthouse.parts,
   );
   return {
+    setRichness: ({ finePlants }: Richness) => drawFinelyWithin(finePlants, planting),
     update(state: CruiseState, daylight: Daylight) {
       lamplight.update(daylight);
       lighthouse.update(state, daylight);

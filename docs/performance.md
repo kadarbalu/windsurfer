@@ -72,4 +72,31 @@ For #12 the sea has seagulls, dolphins and sailboats at anchor. Measured in the 
 
 The time for a whole frame varies by more than this difference from one run to the next.
 
+For #14 plants are drawn with fewer faces from 240 metres on, instead of 330. Measured all round the island at 17:00, before and after, in the same test browser. At 1:00 the figures are the same within 1%.
+
+| Where | Triangles before | Triangles after | Whole frame after, drawn without a graphics card |
+| --- | --- | --- | --- |
+| Beach | 567,000 | 453,000 | about 177 ms |
+| Village | 354,000 | 354,000 | about 141 ms |
+| Olive terraces | 428,000 | 400,000 | about 142 ms |
+| Islets | 276,000 | 274,000 | about 107 ms |
+| Sea arch | 671,000 | 589,000 | about 208 ms |
+| Limestone cliffs | 649,000 | 449,000 | about 169 ms |
+| Lighthouse | 439,000 | 249,000 | about 105 ms |
+| West cove | 810,000 | 810,000 | about 191 ms |
+| Pine cove | 782,000 | 551,000 | about 196 ms |
+
+## On a slower computer
+
+The game measures its own pace. After two slow stretches in a row, below 50 frames per second, it draws a plainer picture: fewer pixels, simpler plants nearby and shadows that are drawn again less often. There are three such steps. They are not taken back later, because a picture that keeps changing would distract. The exception is when two steps bring less than 10%: then something else sets the pace, such as a battery saver, and the fuller picture returns.
+
+| Step | Whole frame off the beach, drawn without a graphics card |
+| --- | --- |
+| Fullest | about 172 ms |
+| 1 | about 150 ms |
+| 2 | about 118 ms |
+| 3 | about 104 ms |
+
+A graphics card gains more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height.
+
 The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.

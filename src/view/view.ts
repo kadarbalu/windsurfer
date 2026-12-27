@@ -5,6 +5,7 @@ import { createDaylight } from './daylight';
 import { createDolphins } from './dolphins';
 import { createDrawnSwell } from './drawnSwell';
 import { createLand } from './land';
+import { RICHNESS, type Richness } from './richness';
 import { createRig } from './rig';
 import { createSailboats } from './sailboats';
 import { createSea } from './sea';
@@ -37,8 +38,21 @@ export function createView(canvas: HTMLCanvasElement) {
   const seagulls = createSeagulls(scene);
   const dolphins = createDolphins(scene, daylight);
 
+  let size = { width: 1, height: 1, pixelRatio: 1 };
+  let { sharpness } = RICHNESS[0]!;
+  const fit = () => {
+    renderer.setPixelRatio(Math.min(size.pixelRatio, SHARPEST) * sharpness);
+    renderer.setSize(size.width, size.height, false);
+  };
+
   return {
     look: chase.look,
+    setRichness(richness: Richness) {
+      ({ sharpness } = richness);
+      land.setRichness(richness);
+      sky.setRichness(richness);
+      fit();
+    },
     paintSail: rig.paintSail,
     /** Takes the camera from the title to its place behind the windsurfer. */
     leaveTitle: title.leave,
@@ -51,8 +65,8 @@ export function createView(canvas: HTMLCanvasElement) {
       return chase.direction;
     },
     resize(width: number, height: number, pixelRatio: number) {
-      renderer.setPixelRatio(Math.min(pixelRatio, SHARPEST));
-      renderer.setSize(width, height, false);
+      size = { width, height, pixelRatio };
+      fit();
       chase.camera.aspect = width / height;
       chase.camera.updateProjectionMatrix();
     },

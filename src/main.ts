@@ -3,16 +3,18 @@ import { createControls } from './shell/controls';
 import { createFrameRate } from './shell/frameRate';
 import { createHeldKeys } from './shell/keys';
 import { createHints } from './shell/hints';
+import { createPaceKeeper } from './shell/paceKeeper';
 import { createSailingDisplay } from './shell/sailingDisplay';
 import { createTitleScreen } from './shell/titleScreen';
 import { createSound } from './sound/sound';
+import { RICHNESS } from './view/richness';
 import { SAILS } from './view/sails';
 import { createView } from './view/view';
 
 declare global {
   interface Window {
     /** Read-only look at the running cruise, for the browser check. */
-    game: { readonly state: CruiseState; readonly viewDirection: number };
+    game: { readonly state: CruiseState; readonly viewDirection: number; readonly plainness: number };
   }
 }
 
@@ -32,6 +34,7 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
   const cruise = createCruise({ seed: Date.now() });
   const view = createView(canvas);
   const frameRate = createFrameRate(canvas);
+  const pace = createPaceKeeper(RICHNESS.length - 1, (level) => view.setRichness(RICHNESS[level]!));
   const sound = createSound();
   // From the start, so that a key held while the cruise begins counts at once.
   const held = createHeldKeys();
@@ -41,6 +44,9 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
     },
     get viewDirection() {
       return view.direction;
+    },
+    get plainness() {
+      return pace.level;
     },
   };
 
@@ -70,7 +76,10 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
     const gap = last === undefined ? 0 : Math.max(now - last, 0) / 1000;
     last = now;
     const seconds = Math.min(gap, LONGEST_FRAME_SECONDS);
-    if (gap > 0) frameRate.add(gap, view.triangles);
+    if (gap > 0) {
+      frameRate.add(gap, view.triangles);
+      pace.add(gap);
+    }
     cruise.advance(sailing?.controls.takeIntent() ?? WAITING, seconds);
     view.draw(cruise.state, seconds, sailing?.controls.looking ?? false);
     sailing?.display.update(cruise.state, view.direction);
