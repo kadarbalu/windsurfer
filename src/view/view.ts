@@ -47,7 +47,7 @@ export function createView(canvas: HTMLCanvasElement) {
     },
     draw(state: CruiseState, seconds: number, looking: boolean) {
       daylight.update(state);
-      land.update(daylight);
+      land.update(state, daylight);
       swell.update(state);
       sea.update(state, seconds);
       wake.update(state, seconds);

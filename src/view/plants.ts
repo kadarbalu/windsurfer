@@ -36,7 +36,7 @@ export function createCypress(random: Random, detail: Detail) {
   for (let i = 0; i < points.count; i++) {
     const up = (points.getY(i) + 1) / 2;
     const width = 1.25 * Math.max(0, 1 - up) ** 0.55 * (0.55 + up * 0.9);
-    points.setXYZ(i, points.getX(i) * width, up * 8.6 + 0.4, points.getZ(i) * width);
+    points.setXYZ(i, points.getX(i) * width, up * 9.2 - 0.2, points.getZ(i) * width);
   }
   return join(shade(flame, 0x27492f, 0x55803f));
 }

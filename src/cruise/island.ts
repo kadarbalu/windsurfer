@@ -41,16 +41,24 @@ export interface Rock extends Point {
   readonly height: number;
 }
 
-/** The sea arch spans from the headland to an outer pillar, and the rig sails between them. */
+/**
+ * The sea arch spans from the headland to an outer pillar, and the rig sails between them. The pillar's height
+ * is that of its solid core. The scenery draws the rock of the arch around it.
+ */
 const ARCH = {
   headland: { x: 651, z: -203 },
-  pillar: { x: 655, z: -262, radius: 14, height: 26 },
+  pillar: { x: 655, z: -262, radius: 14, height: 12 },
 };
 
 const ISLETS: readonly Rock[] = [
-  { x: 985, z: -45, radius: 22, height: 14 },
-  { x: 1035, z: 35, radius: 16, height: 9 },
-  { x: 965, z: 75, radius: 12, height: 6 },
+  // Three islets, each a large rock with smaller ones against it.
+  { x: 985, z: -45, radius: 22, height: 16 },
+  { x: 1002, z: -62, radius: 13, height: 7 },
+  { x: 1000, z: -27, radius: 11, height: 5 },
+  { x: 1035, z: 35, radius: 16, height: 11 },
+  { x: 1046, z: 46, radius: 10, height: 5 },
+  { x: 965, z: 75, radius: 12, height: 7 },
+  { x: 974, z: 84, radius: 8, height: 3 },
 ];
 
 export interface Pier {
@@ -232,12 +240,23 @@ const LOW_SHORES = [
 /** Height of the land's edge: low at the beach, village and coves, high along the open side. */
 function shoreHeight(x: number, z: number) {
   const high =
-    5 + 38 * near(x, z, { x: 260, z: -205 }, 330, 110) + 16 * near(x, z, { x: -500, z: -212 }, 330, 100);
+    5 + 38 * near(x, z, { x: 260, z: -205 }, 330, 110) + 16 * near(x, z, { x: -500, z: -212 }, 330, 100) +
+    // The headland that carries the arch.
+    12 * near(x, z, { x: 650, z: -215 }, 90, 60);
   const low = Math.max(...LOW_SHORES.map((shore) => near(x, z, shore, shore.reach)));
   return 0.8 + high * (1 - low);
 }
 
+/** Unevenness of rock faces, from -1 to 1: buttresses and gullies some 20 to 50 metres apart. */
+const cragginess = (x: number, z: number) =>
+  0.55 * Math.sin(x * 0.31 + z * 0.12) + 0.45 * Math.sin(x * 0.13 - z * 0.05 + 1.7);
+
 function landHeight(x: number, z: number, inland: number) {
+  // High shores are cliffs: steeper, with an uneven face and a clifftop that rises and dips.
+  const shore = shoreHeight(x, z);
+  const cliff = smooth((shore - 9) / 8);
+  const edge = shore * (1 + 0.22 * cliff * Math.sin(x * 0.027 + 0.8));
+  const upFace = smooth((inland * (1 + 0.5 * cliff * cragginess(x, z))) / (14 - 5 * cliff));
   const hills =
     6 +
     110 * near(x, z, { x: 120, z: -30 }, 330, 130) +
@@ -245,7 +264,7 @@ function landHeight(x: number, z: number, inland: number) {
     // The hill that carries the olive terraces.
     40 * near(x, z, { x: 650, z: 10 }, 150, 100);
   const deepInland = smooth(inland / 125);
-  const wild = Math.max(shoreHeight(x, z) * smooth(inland / 14) * (1 - deepInland) + hills * deepInland, inland * 0.05);
+  const wild = Math.max(edge * upFace * (1 - deepInland) + hills * deepInland, inland * 0.05);
   const onQuay =
     smooth((x - QUAY.west) / 8) * smooth((QUAY.east - x) / 8) * (1 - smooth((inland - QUAY.depth) / QUAY.slope));
   return wild + (QUAY.height - wild) * onQuay;
@@ -265,7 +284,7 @@ function elevationAt(x: number, z: number): number {
   if (coast.distance < 0) height = landHeight(x, z, -coast.distance);
   for (const rock of ROCKS) {
     const inside = -nearestRock(x, z, rock).distance;
-    if (inside > 0) height = Math.max(height, rock.height * smooth(inside / (rock.radius * 0.6)));
+    if (inside > 0) height = Math.max(height, rock.height * smooth(inside / (rock.radius * 0.6)) * (1 + 0.25 * cragginess(x * 1.6, z * 1.6)));
   }
   for (const pier of PIERS) {
     if (nearestPier(x, z, pier).distance < 0) height = Math.max(height, pier.height);
@@ -282,6 +301,7 @@ export const island = {
   /** The boats moored in the harbour. */
   boats: BOATS,
   arch: ARCH,
+  islets: ISLETS,
   /** The box that holds all the land. */
   bounds: { west: -880, east: 1060, north: -285, south: 280 },
   /** The nearest edge of anything that stops the rig, moored boats included. */

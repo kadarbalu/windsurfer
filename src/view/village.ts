@@ -3,7 +3,7 @@ import { smooth } from '../angles';
 import { island, type Point } from '../cruise/island';
 import { createRandom } from '../random';
 import { createAwning, createChurch, createHouse, STOREY, type Building } from './houses';
-import { facing, inlandOfSouthCoast, put } from './placing';
+import { facing, inlandOfSouthCoast, put, type Site } from './placing';
 import { createBougainvillea } from './plants';
 
 /** The village climbs the slope above the harbour in rows, each shorter than the one below. */
@@ -16,6 +16,8 @@ const ROWS = [
   { inland: 69, halfWidth: 40 },
   { inland: 82, halfWidth: 22 },
 ];
+/** Plants keep this many metres from the middle of a building. */
+const BUILDING_ROOM = 7.5;
 const CHURCH = { x: 268, inland: 58, room: 15 };
 
 const WALLS = [0xffffff, 0xffffff, 0xffffff, 0xfffcf4, 0xfffcf4, 0xfff3dc];
@@ -34,11 +36,11 @@ export function createVillage() {
   const random = createRandom(23);
   const walls: THREE.BufferGeometry[] = [];
   const litPanes: THREE.BufferGeometry[] = [];
-  const buildings: Point[] = [];
+  const buildings: Site[] = [];
   const add = (building: Building, at: Point, height: number, turn: number) => {
     walls.push(...put(building.walls, at, height, turn));
     litPanes.push(...put(building.litPanes, at, height, turn));
-    buildings.push(at);
+    buildings.push({ ...at, room: BUILDING_ROOM });
   };
   const seaward = (at: Point) => facing(at, island.nearestCoast(at.x, at.z).point);
   const pick = <T>(all: readonly T[]) => all[Math.floor(random() * all.length)]!;

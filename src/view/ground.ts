@@ -71,8 +71,8 @@ const GROUND_GLSL = /* glsl */ `
     float layer = p.y * 0.55 + broad * 5.0 + noise(p.xz * 0.11) * 1.6;
     float bands = noise(vec2(layer * 1.7, 1.0)) * 0.6 + noise(vec2(layer * 5.0, 7.0)) * 0.4;
     float streaks = noise(vec2((p.x + p.z) * 0.8, p.y * 0.12));
-    vec3 rock = mix(${paint(0xc7ad86)}, ${paint(0xf4e8cf)}, smoothstep(0.25, 0.7, bands));
-    rock = mix(rock, ${paint(0xb7a58c)}, smoothstep(0.62, 0.9, streaks) * 0.5);
+    vec3 rock = mix(${paint(0xd9c5a0)}, ${paint(0xfffaea)}, smoothstep(0.25, 0.7, bands));
+    rock = mix(rock, ${paint(0xc9b999)}, smoothstep(0.62, 0.9, streaks) * 0.5);
     rock = mix(${paint(0x7d705a)}, rock, smoothstep(0.2, 1.1, p.y + (fine - 0.5) * 0.6));
 
     float steep = (1.0 - smoothstep(0.70, 0.83, normal.y + (patchy - 0.5) * 0.16));
@@ -85,7 +85,8 @@ const GROUND_GLSL = /* glsl */ `
   }
 `;
 
-function createGroundMaterial() {
+/** Colours land by its height and slope. Shapes drawn with it need the `uses` attribute, 0 where the land is wild. */
+export function createGroundMaterial() {
   const material = new THREE.MeshStandardMaterial({ roughness: 1 });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader

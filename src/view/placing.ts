@@ -1,6 +1,11 @@
 import type * as THREE from 'three';
 import { island, type Point } from '../cruise/island';
 
+/** Where something is built, and how many metres around its middle plants keep clear. */
+export interface Site extends Point {
+  readonly room: number;
+}
+
 /** Metres between tries. Nothing looked for here is reached and left again within this. */
 const STRIDE = 5;
 
@@ -25,6 +30,13 @@ export function firstNorthOf(from: Point, limit: number, isReached: (x: number, 
 export function inlandOfSouthCoast(x: number, metres: number): Point {
   const { south, north } = island.bounds;
   return firstNorthOf({ x, z: south }, north, (px, pz) => island.nearestCoast(px, pz).distance <= -metres)!;
+}
+
+/** Whether the ground rises and falls less than a metre within two metres of a point. */
+export function isLevel({ x, z }: Point) {
+  const height = island.elevationAt(x, z);
+  const around = [[2, 0], [-2, 0], [0, 2], [0, -2]] as const;
+  return around.every(([dx, dz]) => Math.abs(island.elevationAt(x + dx, z + dz) - height) < 1);
 }
 
 /** The turn that makes a shape built to face south look towards a point. */
