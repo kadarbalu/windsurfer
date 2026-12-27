@@ -165,14 +165,15 @@ try {
     const seen = new Set();
     let sailPixels = 0;
     for (let i = 0; i < data.length; i += 4) {
-      // The sail chosen is the only thing this pink.
+      // Only the sail chosen and the windsurfer's matching clothes are this pink.
       if (data[i] > data[i + 1] * 1.5 && data[i + 2] > data[i + 1] * 1.3) sailPixels++;
       seen.add(((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4));
     }
     return { colours: seen.size, sailPixels };
   }, `data:image/png;base64,${(await page.locator('canvas').screenshot()).toString('base64')}`);
   assert.ok(colours > 40, `the picture isn't blank (${colours} colours)`);
-  assert.ok(sailPixels > 500, `the chosen sail is in the picture (${sailPixels} pixels)`);
+  // The clothes alone make about 700.
+  assert.ok(sailPixels > 4000, `the chosen sail is in the picture (${sailPixels} pixels)`);
   assert.deepEqual(problems, [], 'the page runs without errors');
   await page.close();
 
