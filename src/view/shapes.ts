@@ -12,7 +12,7 @@ export function createRandom(seed: number) {
   };
 }
 
-/** A lump with an uneven surface, for foliage and rocks. It is centred on the origin, about 1 across each way. */
+/** A lump with an uneven surface, for foliage and rocks. It is centred on the origin, about 2 across. */
 export function createLump(random: () => number, unevenness: number, detail = 1) {
   const lump = new THREE.IcosahedronGeometry(1, detail);
   const points = lump.getAttribute('position');

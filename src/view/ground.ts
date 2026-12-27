@@ -68,7 +68,7 @@ const GROUND_GLSL = /* glsl */ `
     rock = mix(rock, ${paint(0xb7a58c)}, smoothstep(0.62, 0.9, streaks) * 0.5);
     rock = mix(${paint(0x7d705a)}, rock, smoothstep(0.2, 1.1, p.y + (fine - 0.5) * 0.6));
 
-    float steep = smoothstep(0.83, 0.70, normal.y + (patchy - 0.5) * 0.16);
+    float steep = (1.0 - smoothstep(0.70, 0.83, normal.y + (patchy - 0.5) * 0.16));
     return mix(soft, rock, steep);
   }
 `;

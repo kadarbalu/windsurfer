@@ -50,7 +50,8 @@ export function createWindsurfer() {
   const point = () => new THREE.Vector3();
   const hips = point();
   const chest = point();
-  const [a, b, c, elbow] = [point(), point(), point(), point()];
+  // Scratch points, reused every frame.
+  const [a, b, c, joint] = [point(), point(), point(), point()];
 
   return {
     figure,
@@ -67,7 +68,7 @@ export function createWindsurfer() {
         const hip = a.copy(hips).add(c.set(0, 0, end * HIP_WIDTH));
         const ankle = b.set(windward.x * 0.13, FOOT_HEIGHT + 0.05, 0.46 + end * 0.27);
         // Knees bend towards the sail.
-        const bend = elbow.addVectors(hip, ankle).multiplyScalar(0.5);
+        const bend = joint.addVectors(hip, ankle).multiplyScalar(0.5);
         bend.x -= windward.x * (0.05 + 0.06 * pull);
         bend.z += end * 0.05;
         thigh.stretch(hip, bend);
@@ -79,7 +80,7 @@ export function createWindsurfer() {
         const shoulder = a.copy(chest).add(c.set(0, 0.06, end * SHOULDER_WIDTH));
         flank.stretch(b.copy(hips).add(c.set(0, 0.08, end * 0.06)), c.copy(chest).add({ x: 0, y: -0.03, z: end * 0.085 }));
         const grip = hands[(end + 1) / 2]!;
-        elbow.lerpVectors(shoulder, grip, 0.5);
+        const elbow = joint.lerpVectors(shoulder, grip, 0.5);
         elbow.y -= 0.07;
         sleeve.stretch(shoulder, elbow);
         forearm.stretch(elbow, grip);

@@ -47,7 +47,7 @@ export function createWake(scene: THREE.Scene) {
         varying float vAcross;
         varying vec2 vWorld;
         void main() {
-          float edge = smoothstep(1.0, 0.7, abs(vAcross));
+          float edge = (1.0 - smoothstep(0.7, 1.0, abs(vAcross)));
           float rails = 0.35 + 0.65 * smoothstep(0.2, 0.75, abs(vAcross));
           float bubbles = 0.75 + 0.25 * sin(vWorld.x * 9.0 + sin(vWorld.y * 7.0) * 2.0);
           gl_FragColor = vec4(0.93, 0.98, 1.0, edge * rails * bubbles * vStrength);

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { island } from '../cruise/island';
 import { createLump, createRandom, join, shade } from './shapes';
 
-interface Plant {
+/** Where one plant, boulder or parasol stands. */
+interface Spot {
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -70,28 +71,30 @@ function createParasol(towel: number) {
 
 /** Tries evenly spread spots over the stretch and keeps those that `sizeAt` gives a size. */
 function scatter(random: Random, spacing: number, sizeAt: (x: number, y: number, z: number, inland: number) => number) {
-  const plants: Plant[] = [];
+  const spots: Spot[] = [];
   for (let gridX = STRETCH.west; gridX < STRETCH.east; gridX += spacing) {
     for (let gridZ = STRETCH.north; gridZ < STRETCH.south; gridZ += spacing) {
       const x = gridX + random() * spacing;
       const z = gridZ + random() * spacing;
-      const inland = -island.nearestShore(x, z).distance;
+      // The coast alone counts, so nothing grows on a pier.
+      const inland = -island.nearestCoast(x, z).distance;
       if (inland <= 0) continue;
       const y = island.elevationAt(x, z);
       const size = sizeAt(x, y, z, inland);
-      if (size > 0) plants.push({ x, y, z, size });
+      if (size > 0) spots.push({ x, y, z, size });
     }
   }
-  return plants;
+  return spots;
 }
 
+const PAINTED = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
+
 /** Draws many copies of a shape at once, each turned and tinted a little differently. */
-function plantAll(shape: THREE.BufferGeometry, plants: readonly Plant[], random: Random) {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
-  const copies = new THREE.InstancedMesh(shape, material, plants.length);
+function copyTo(shape: THREE.BufferGeometry, spots: readonly Spot[], random: Random) {
+  const copies = new THREE.InstancedMesh(shape, PAINTED, spots.length);
   const place = new THREE.Object3D();
   const tint = new THREE.Color();
-  plants.forEach(({ x, y, z, size }, i) => {
+  spots.forEach(({ x, y, z, size }, i) => {
     place.position.set(x, y - 0.1, z);
     place.rotation.y = random() * Math.PI * 2;
     place.scale.setScalar(size);
@@ -140,16 +143,16 @@ export function createPlanting() {
   // Neighbours are drawn together, one shape for each piece of coast, so whatever is out of view costs nothing.
   const PIECES = 6;
   const pieceWidth = (STRETCH.east - STRETCH.west) / PIECES;
-  const plantAlong = (shapeOf: (random: Random) => THREE.BufferGeometry, plants: readonly Plant[]) =>
+  const plantAlong = (shapeOf: (random: Random) => THREE.BufferGeometry, spots: readonly Spot[]) =>
     Array.from({ length: PIECES }, (_, piece) => {
       const from = STRETCH.west + piece * pieceWidth;
-      return plantAll(shapeOf(random), plants.filter(({ x }) => x >= from && x < from + pieceWidth), random);
+      return copyTo(shapeOf(random), spots.filter(({ x }) => x >= from && x < from + pieceWidth), random);
     });
   return [
     ...[0, 1].flatMap((i) => plantAlong(createPine, share(pines, i, 2))),
     ...plantAlong(createCypress, cypresses),
     ...plantAlong(createBush, bushes),
     ...plantAlong(createBoulder, boulders),
-    ...[0xe8503a, 0x2f8fb8, 0xf5c242].map((towel, i) => plantAll(createParasol(towel), share(parasols, i, 3), random)),
+    ...[0xe8503a, 0x2f8fb8, 0xf5c242].map((towel, i) => copyTo(createParasol(towel), share(parasols, i, 3), random)),
   ];
 }

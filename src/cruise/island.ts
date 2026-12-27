@@ -218,5 +218,7 @@ export const island = {
   /** The box that holds all the land. */
   bounds: { west: -880, east: 1060, north: -285, south: 280 },
   nearestShore,
+  /** Like `nearestShore`, but for the main island alone, without piers, islets and the arch's pillar. */
+  nearestCoast,
   elevationAt,
 };

@@ -75,10 +75,10 @@ function createBoard() {
   const strap = new THREE.TorusGeometry(0.085, 0.017, 8, 14, Math.PI);
   const strapMaterial = new THREE.MeshStandardMaterial({ color: 0x1d3550, roughness: 0.9 });
   for (const [x, z] of [[-0.17, 0.3], [0.17, 0.3], [-0.14, 0.8], [0.14, 0.8]] as const) {
-    const loop = new THREE.Mesh(strap, strapMaterial);
-    loop.position.set(x, 0.1, z);
-    loop.rotation.y = Math.PI / 2;
-    board.add(loop);
+    const footStrap = new THREE.Mesh(strap, strapMaterial);
+    footStrap.position.set(x, 0.1, z);
+    footStrap.rotation.y = Math.PI / 2;
+    board.add(footStrap);
   }
   const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 4), strapMaterial);
   fin.scale.x = 0.15;
@@ -124,17 +124,23 @@ function createSail() {
     { top: 0.65, colour: sunset },
     { top: 1, colour: coral },
   ];
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      // Each patch has its own corners, so panels meet in clean lines.
-      const first = positions.length / 3;
-      const { colour } = panels.find(({ top }) => (row + 0.5) / rows < top)!;
-      for (const [r, c] of [[0, 0], [0, 1], [1, 0], [1, 1]] as const) {
-        positions.push(...sailPoint((row + r) / rows, (column + c) / columns).toArray());
+  let bottom = 0;
+  for (const { top, colour } of panels) {
+    // Panels don't share corners, so their colours meet in a clean seam.
+    const first = positions.length / 3;
+    const firstRow = Math.round(bottom * rows);
+    const panelRows = Math.round(top * rows) - firstRow;
+    for (let row = 0; row <= panelRows; row++) {
+      for (let column = 0; column <= columns; column++) {
+        positions.push(...sailPoint((firstRow + row) / rows, column / columns).toArray());
         colours.push(colour.r, colour.g, colour.b);
+        if (row < panelRows && column < columns) {
+          const at = first + row * (columns + 1) + column;
+          indices.push(at, at + 1, at + columns + 1, at + 1, at + columns + 2, at + columns + 1);
+        }
       }
-      indices.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
     }
+    bottom = top;
   }
   const shape = new THREE.BufferGeometry();
   shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

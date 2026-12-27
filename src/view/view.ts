@@ -26,10 +26,9 @@ export function createView(canvas: HTMLCanvasElement) {
 
   return {
     look: chase.look,
-    /** What the last frame cost the graphics card. */
-    get cost() {
-      const { calls, triangles } = renderer.info.render;
-      return { calls, triangles };
+    /** How many triangles the last frame drew. */
+    get triangles() {
+      return renderer.info.render.triangles;
     },
     /** The compass direction the player is looking in, in radians. */
     get direction() {

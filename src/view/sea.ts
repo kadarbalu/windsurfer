@@ -69,7 +69,7 @@ export function createSea(scene: THREE.Scene) {
           p += 0.8 * vec2(noise(p * 0.7 + uTime * 0.25), noise(p * 0.7 + 9.0 - uTime * 0.22));
           float a = abs(noise(p * 0.9 + uTime * 0.12) - 0.5);
           float b = abs(noise(p * 1.3 - uTime * 0.15 + 5.0) - 0.5);
-          return smoothstep(0.09, 0.0, a) * 0.6 + smoothstep(0.08, 0.0, b) * 0.4;
+          return (1.0 - smoothstep(0.0, 0.09, a)) * 0.6 + (1.0 - smoothstep(0.0, 0.08, b)) * 0.4;
         }
 
         // Coordinates along and across the wind: ripples are long across it.
@@ -100,12 +100,8 @@ export function createSea(scene: THREE.Scene) {
 
           float depth = max(depthAt(vWorld.xz), 0.0);
           vec3 water = waterColour(depth + (h - 0.45) * min(depth, 6.0) * 0.5);
-          // Meadows of seagrass darken the bed in patches.
-          float meadow = noise(vWorld.xz * 0.022 + 3.0) * 0.65 + noise(vWorld.xz * 0.075) * 0.35;
-          float grass = smoothstep(0.53, 0.66, meadow) * smoothstep(1.2, 3.0, depth) * smoothstep(16.0, 7.0, depth);
-          water = mix(water, ${paint(0x0c6a7e)}, grass * 0.6);
           water *= 0.86 + 0.28 * h;
-          float shallow = smoothstep(5.0, 0.4, depth) * smoothstep(90.0, 20.0, distance);
+          float shallow = (1.0 - smoothstep(0.4, 5.0, depth)) * (1.0 - smoothstep(20.0, 90.0, distance));
           if (shallow > 0.0) water += ${paint(0xfff0c0)} * (0.22 * shallow * sunLines(vWorld.xz * 1.5));
 
           // Still, clear shallows mirror less sky than open water.
@@ -117,8 +113,8 @@ export function createSea(scene: THREE.Scene) {
           float ragged = noise(vWorld.xz * 0.55) * 0.6 + noise(vWorld.xz * 2.3 + uTime * 0.2) * 0.4;
           float wash = 0.16 + 0.10 * sin(uTime * 0.7 + noise(vWorld.xz * 0.03) * 12.0);
           float roll = fract(depth * 1.1 + uTime * 0.09 + noise(vWorld.xz * 0.04) * 1.5);
-          float foam = smoothstep(wash, wash * 0.4, depth + (ragged - 0.5) * 0.2);
-          foam += 0.55 * smoothstep(0.86, 0.97, roll + (ragged - 0.5) * 0.25) * smoothstep(1.3, 0.3, depth);
+          float foam = (1.0 - smoothstep(wash * 0.4, wash, depth + (ragged - 0.5) * 0.2));
+          foam += 0.55 * smoothstep(0.86, 0.97, roll + (ragged - 0.5) * 0.25) * (1.0 - smoothstep(0.3, 1.3, depth));
           colour = mix(colour, ${paint(0xfffaf0)}, clamp(foam, 0.0, 1.0) * 0.9);
 
           float haze = 1.0 - exp(-pow(distance / 1700.0, 1.6));

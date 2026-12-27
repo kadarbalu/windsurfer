@@ -33,7 +33,7 @@ resize();
 
 let last = performance.now();
 requestAnimationFrame(function frame(now) {
-  frameRate.add((now - last) / 1000);
+  frameRate.add((now - last) / 1000, view.triangles);
   const seconds = Math.min(Math.max(now - last, 0) / 1000, LONGEST_FRAME_SECONDS);
   last = now;
   cruise.advance(controls.takeIntent(), seconds);

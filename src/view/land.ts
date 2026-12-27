@@ -67,7 +67,9 @@ function createMarker(name: string, x: number, z: number) {
 
 /** Adds the island, drawn from the same description that stops the rig. */
 export function createLand(scene: THREE.Scene) {
-  scene.add(createGround(), ...createPlanting(), ...createPiers(), ...createArchSpan());
+  const stonework = [...createPiers(), ...createArchSpan()];
+  for (const part of stonework) part.castShadow = part.receiveShadow = true;
+  scene.add(createGround(), ...createPlanting(), ...stonework);
   for (const { name, x, z } of island.landmarks) {
     if (!FINISHED.includes(name)) scene.add(...createMarker(name, x, z));
   }
