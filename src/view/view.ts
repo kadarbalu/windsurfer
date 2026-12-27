@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import { createChaseCamera } from './camera';
+import { createLand } from './land';
 import { createRig } from './rig';
 import { createSea } from './sea';
 import { createSky } from './sky';
@@ -10,9 +11,12 @@ import { createWake } from './wake';
 export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const scene = new THREE.Scene();
+  // Distant land fades into the horizon's haze.
+  scene.fog = new THREE.Fog(0xcfe6ee, 500, 5000);
   const chase = createChaseCamera();
   const sky = createSky(scene);
   const sea = createSea(scene);
+  createLand(scene);
   const wake = createWake(scene);
   const rig = createRig(scene);
 

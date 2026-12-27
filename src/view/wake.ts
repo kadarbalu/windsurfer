@@ -5,6 +5,8 @@ const POINTS = 70;
 const SPACING = 0.6;
 const STERN = 1;
 const FOAM_SECONDS = 9;
+/** The rig can't sail this far in a frame, so it must have been put somewhere else. */
+const JUMP = 5;
 
 /** The foam trail the board leaves behind. */
 export function createWake(scene: THREE.Scene) {
@@ -70,6 +72,7 @@ export function createWake(scene: THREE.Scene) {
         strength: Math.min(1, state.speed / 7) * 0.7,
         age: 0,
       };
+      if (trail[0] && Math.hypot(head.x - trail[0].x, head.z - trail[0].z) > JUMP) trail.length = 0;
       // trail[0] follows the board; the rest stay where they were left.
       trail[0] = head;
       const last = trail[1];

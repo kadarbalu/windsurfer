@@ -1,4 +1,7 @@
 import { clamp, degrees, wrapAngle } from '../angles';
+import { homing } from './homing';
+import { island } from './island';
+import { slideAlongShore } from './landfall';
 import { speedFactor } from './speedCurve';
 
 /** What the player asks of the rig. */
@@ -7,6 +10,8 @@ export interface Intent {
   steer: number;
   /** 1 pulls the sail in, -1 lets it out, 0 holds it. */
   sail: number;
+  /** Puts the rig back where the cruise started. */
+  returnToStart?: boolean;
 }
 
 /**
@@ -14,7 +19,7 @@ export interface Intent {
  * Angles are radians clockwise from north, seen from above.
  */
 export interface CruiseState {
-  /** Metres from the start: x grows eastwards, z grows southwards. */
+  /** Metres on the island's map: x grows eastwards, z grows southwards. */
   readonly position: { readonly x: number; readonly z: number };
   readonly heading: number;
   /** Metres per second. */
@@ -40,6 +45,13 @@ const SAIL_SWING_SECONDS = 0.35;
 /** Extra slowing, in m/s², that brings a gliding rig to a real stop. */
 const WATER_DRAG = 0.15;
 
+/** Where a cruise begins, and the heading it begins on. */
+export interface Start {
+  readonly x: number;
+  readonly z: number;
+  readonly heading: number;
+}
+
 /** The simulation always moves in steps of this many seconds, so frame rate can't change a cruise. */
 const STEP = 1 / 120;
 
@@ -60,7 +72,9 @@ function restingSailAngle(offWind: number, sailIn: number): number {
 }
 
 function step(motion: Motion, intent: Intent): Motion {
-  const heading = wrapAngle(motion.heading + intent.steer * TURN_RATE * STEP);
+  const home = homing(motion, WIND.from);
+  const turnRate = intent.steer * TURN_RATE * (1 - home.strength) + home.turnRate * home.strength;
+  const heading = wrapAngle(motion.heading + turnRate * STEP);
   const sailIn = clamp(motion.sailIn + intent.sail * SAIL_HAUL_RATE * STEP, 0, 1);
 
   const offWind = wrapAngle(heading - WIND.from);
@@ -69,11 +83,15 @@ function step(motion: Motion, intent: Intent): Motion {
   let speed = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
   if (speed > target) speed = Math.max(target, speed - WATER_DRAG * STEP);
 
-  return {
+  const { position, drag } = slideAlongShore(motion, {
     x: motion.x + Math.sin(heading) * speed * STEP,
     z: motion.z - Math.cos(heading) * speed * STEP,
+  });
+
+  return {
+    ...position,
     heading,
-    speed,
+    speed: speed * (1 - drag * STEP),
     sailIn,
     sailAngle:
       motion.sailAngle +
@@ -85,8 +103,9 @@ function step(motion: Motion, intent: Intent): Motion {
  * Starts a cruise at rest, with the wind from the side and the sail let out.
  * The seed is for the wind's variations; today's steady wind has none to draw.
  */
-export function createCruise(_options: { seed: number }): Cruise {
-  let current: Motion = { x: 0, z: 0, heading: degrees(90), speed: 0, sailIn: 0, sailAngle: degrees(90) };
+export function createCruise({ start = island.start }: { seed: number; start?: Start }): Cruise {
+  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: degrees(90) };
+  let current = atStart;
   let previous = current;
   let elapsed = 0;
   let steps = 0;
@@ -106,6 +125,7 @@ export function createCruise(_options: { seed: number }): Cruise {
       };
     },
     advance(intent, seconds) {
+      if (intent.returnToStart) previous = current = atStart;
       elapsed += seconds;
       // The small allowance keeps rounding in `elapsed` from delaying a step by a frame.
       while ((steps + 1) * STEP <= elapsed + 1e-7) {

@@ -1,10 +1,13 @@
 import { degrees } from '../angles';
 
-/** Angle off the wind, and speed there as a share of wind speed. Nothing up to 40° is the no-go zone. */
+/** Half the width of the no-go zone, measured from the wind. */
+export const NO_GO_ANGLE = degrees(40);
+
+/** Angle off the wind, and speed there as a share of wind speed. */
 const CURVE: ReadonlyArray<readonly [angle: number, factor: number]> = [
   [0, 0],
   [40, 0],
-  [50, 0.5],
+  [50, 0.6],
   [70, 0.85],
   [100, 1],
   [120, 1],
