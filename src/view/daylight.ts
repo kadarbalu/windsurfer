@@ -149,6 +149,8 @@ export function createDaylight() {
     lamp,
     beamStrength: 0,
     softStrength: 0,
+    /** From 0 to 1 as people light their lamps, a little before sunset. */
+    lampsOn: 0,
     update({ timeOfDay }: Pick<CruiseState, 'timeOfDay'>) {
       const next = PAINTED_DAY.findIndex(({ hour }) => hour > timeOfDay);
       const to = PAINTED_DAY[Math.max(next, 0)]!;
@@ -171,6 +173,7 @@ export function createDaylight() {
       uniforms.uStars.value = stars!;
       daylight.beamStrength = beam! * shine;
       daylight.softStrength = soft!;
+      daylight.lampsOn = smooth((0.13 - sun.y) / 0.13);
     },
   };
   return daylight;

@@ -34,6 +34,18 @@ For #7 the swell needs a finer sea surface. Measured on 2026-12-27, before and a
 
 For #9 the changing light adds about 5% to the time for a whole frame in the same browser. The land's shadows can no longer be drawn once: they are drawn again every 2 seconds under a high sun, and up to every 0.4 seconds under a low sun or moon, when they move faster. A frame that draws them has about 1,020,000 triangles off the beach, and took about 184 ms against 140 ms in the test browser.
 
-No figure from a real computer has been noted since the spray, the swell and the changing light were added.
+For #10 the scenery covers the whole sheltered side. Plants more than 330 metres away are drawn with about a quarter of the faces. Measured on 2026-12-27, before and after, in the same test browser:
+
+| What | Before | After |
+| --- | --- | --- |
+| Triangles drawn, off the beach | 416,000 | 480,000 |
+| Triangles drawn, off the village | 186,000 | 393,000 |
+| Triangles drawn, off the pine cove | 648,000 | 625,000 |
+| Draw calls, from four viewpoints | 90 to 113 | 99 to 130 |
+| Time for a whole frame, drawn without a graphics card, off the beach | about 120 ms | about 140 ms |
+| Script time in a frame | about 1.3 ms | about 2.1 ms |
+| Building the scene at the start | about 0.9 s | about 1.6 s |
+
+No figure from a real computer has been noted since the spray, the swell, the changing light and the village were added.
 
 The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.

@@ -1,17 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/** Random numbers from 0 to 1 that come out the same on every visit. */
-export function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  };
-}
-
 /** A lump with an uneven surface, for foliage and rocks. It is centred on the origin, about 2 across. */
 export function createLump(random: () => number, unevenness: number, detail = 1) {
   const lump = new THREE.IcosahedronGeometry(1, detail);
@@ -27,8 +16,8 @@ export function createLump(random: () => number, unevenness: number, detail = 1)
   return lump;
 }
 
-/** Colours a shape from bottom to top. */
-export function shade(shape: THREE.BufferGeometry, bottom: number, top: number) {
+/** Colours a shape from bottom to top, or all in one colour. */
+export function shade(shape: THREE.BufferGeometry, bottom: number, top = bottom) {
   shape.computeBoundingBox();
   const { min, max } = shape.boundingBox!;
   const points = shape.getAttribute('position');
@@ -53,4 +42,27 @@ export function join(...shapes: THREE.BufferGeometry[]) {
   const joined = mergeGeometries(plain);
   joined.computeVertexNormals();
   return joined;
+}
+
+/** A surface between two lines with equally many points. Run eastwards from an upper to a lower line, it faces south. */
+export function createRibbon(upper: readonly THREE.Vector3Like[], lower: readonly THREE.Vector3Like[]) {
+  const corners: THREE.Vector3Like[] = [];
+  for (let i = 0; i + 1 < upper.length; i++) {
+    corners.push(upper[i]!, lower[i]!, lower[i + 1]!, upper[i]!, lower[i + 1]!, upper[i + 1]!);
+  }
+  const ribbon = new THREE.BufferGeometry();
+  const points = corners.flatMap(({ x, y, z }) => [x, y, z]);
+  ribbon.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  ribbon.computeVertexNormals();
+  return ribbon;
+}
+
+/** Everything painted with its own flat colours shares this. */
+export const PAINTED = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
+
+/** One mesh of many painted shapes, casting and catching shadows. */
+export function createPainted(shapes: THREE.BufferGeometry[], material: THREE.Material = PAINTED) {
+  const mesh = new THREE.Mesh(join(...shapes), material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
 }
