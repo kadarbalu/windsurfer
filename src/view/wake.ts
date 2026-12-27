@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
+import type { Daylight } from './daylight';
 import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
 
 const POINTS = 70;
@@ -10,7 +11,7 @@ const FOAM_SECONDS = 9;
 const JUMP = 5;
 
 /** The foam trail the board leaves behind. */
-export function createWake(scene: THREE.Scene, swell: DrawnSwell) {
+export function createWake(scene: THREE.Scene, swell: DrawnSwell, daylight: Daylight) {
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -27,7 +28,7 @@ export function createWake(scene: THREE.Scene, swell: DrawnSwell) {
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.ShaderMaterial({
-      uniforms: swell.uniforms,
+      uniforms: { ...swell.uniforms, ...daylight.uniforms },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -46,6 +47,7 @@ export function createWake(scene: THREE.Scene, swell: DrawnSwell) {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform vec3 uOnWhite;
         varying float vStrength;
         varying float vAcross;
         varying vec2 vWorld;
@@ -53,7 +55,7 @@ export function createWake(scene: THREE.Scene, swell: DrawnSwell) {
           float edge = (1.0 - smoothstep(0.7, 1.0, abs(vAcross)));
           float rails = 0.35 + 0.65 * smoothstep(0.2, 0.75, abs(vAcross));
           float bubbles = 0.75 + 0.25 * sin(vWorld.x * 9.0 + sin(vWorld.y * 7.0) * 2.0);
-          gl_FragColor = vec4(0.93, 0.98, 1.0, edge * rails * bubbles * vStrength);
+          gl_FragColor = vec4(vec3(0.93, 0.98, 1.0) * uOnWhite, edge * rails * bubbles * vStrength);
           #include <colorspace_fragment>
         }
       `,

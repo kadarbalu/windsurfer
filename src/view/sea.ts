@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import { PREVAILING_WIND } from '../cruise/wind';
+import type { Daylight } from './daylight';
 import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
 import { NOISE_GLSL, paint } from './glsl';
 import { SKY_GLSL } from './sky';
@@ -30,9 +31,10 @@ function createSurface() {
 }
 
 /** Water coloured by its depth, with swell and ripples that travel with the wind and foam where it meets land. */
-export function createSea(scene: THREE.Scene, swell: DrawnSwell) {
+export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Daylight) {
   const uniforms = {
     ...swell.uniforms,
+    ...daylight.uniforms,
     uMiddle: { value: new THREE.Vector2() },
     uTime: { value: 0 },
     // The ripples keep to the prevailing wind. Turning them with each shift would drag the whole pattern sideways.
@@ -61,6 +63,9 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell) {
         uniform float uTime;
         uniform vec2 uDownwind;
         uniform float uRoughness;
+        uniform vec3 uGlint;
+        uniform vec3 uOnWater;
+        uniform vec3 uOnWhite;
         varying vec3 vWorld;
         ${SKY_GLSL}
 
@@ -121,12 +126,13 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell) {
           water = mix(water, ${paint(0x2f9fb8)}, 0.55 * smoothstep(0.1, 0.8, swell.x));
           water *= 1.0 + 0.35 * min(swell.x, 0.0);
           float shallow = (1.0 - smoothstep(0.4, 5.0, depth)) * (1.0 - smoothstep(20.0, 90.0, distance));
-          if (shallow > 0.0) water += ${paint(0xfff0c0)} * (0.22 * shallow * sunLines(vWorld.xz * 1.5));
+          if (shallow > 0.0) water += ${paint(0xfff0c0)} * (0.22 * shallow * uLampShine * sunLines(vWorld.xz * 1.5));
+          water *= uOnWater;
 
           // Still, clear shallows mirror less sky than open water.
           vec3 colour = mix(water, skyColour(reflected), fresnel * mix(0.55, 1.0, smoothstep(0.0, 4.0, depth)));
-          float glint = pow(max(dot(reflected, SUN), 0.0), 160.0);
-          colour += ${paint(0xffd9a0)} * (glint * 1.5 * mix(detail, 1.0, 0.25));
+          float glint = pow(max(dot(reflected, uLamp), 0.0), 160.0);
+          colour += uGlint * (uLampShine * glint * 1.5 * mix(detail, 1.0, 0.25));
 
           // Waves wash up the shore: a line at the edge and one rolling in behind it.
           float ragged = noise(vWorld.xz * 0.55) * 0.6 + noise(vWorld.xz * 2.3 + uTime * 0.2) * 0.4;
@@ -134,7 +140,7 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell) {
           float roll = fract(depth * 1.1 + uTime * 0.09 + noise(vWorld.xz * 0.04) * 1.5);
           float foam = (1.0 - smoothstep(wash * 0.4, wash, depth + (ragged - 0.5) * 0.2));
           foam += 0.55 * smoothstep(0.86, 0.97, roll + (ragged - 0.5) * 0.25) * (1.0 - smoothstep(0.3, 1.3, depth));
-          colour = mix(colour, ${paint(0xfffaf0)}, clamp(foam, 0.0, 1.0) * 0.9);
+          colour = mix(colour, ${paint(0xfffaf0)} * uOnWhite, clamp(foam, 0.0, 1.0) * 0.9);
 
           float haze = 1.0 - exp(-pow(distance / 1700.0, 1.6));
           colour = mix(colour, skyColour(vec3(-view.x, 0.0, -view.z)), haze);

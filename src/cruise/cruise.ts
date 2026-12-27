@@ -1,4 +1,5 @@
 import { clamp, degrees, wrapAngle } from '../angles';
+import { timeOfDayAt } from './day';
 import { homing } from './homing';
 import { island, type Point } from './island';
 import { slideAlongShore } from './landfall';
@@ -23,6 +24,8 @@ export interface Intent {
 export interface CruiseState {
   /** Seconds since the cruise began. Returning to the start doesn't turn it back. */
   readonly time: number;
+  /** Hours from 0 up to 24, on a clock that runs much faster than a real one. */
+  readonly timeOfDay: number;
   /** Metres from the middle of the island: x grows eastwards, z grows southwards. */
   readonly position: { readonly x: number; readonly z: number };
   readonly heading: number;
@@ -148,6 +151,7 @@ export function createCruise({ seed, start = island.start }: { seed: number; sta
       const { height, risingEast, risingSouth } = swellAt(position.x, position.z, time);
       return {
         time,
+        timeOfDay: timeOfDayAt(time),
         position,
         heading,
         height,

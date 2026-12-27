@@ -32,6 +32,8 @@ For #7 the swell needs a finer sea surface. Measured on 2026-12-27, before and a
 | Script time in a frame | about 1.6 ms | about 1.6 ms |
 | Building the scene at the start | about 0.8 s | about 1.0 s |
 
-No figure from a real computer has been noted since the swell and the spray were added.
+For #9 the changing light adds about 5% to the time for a whole frame in the same browser. The land's shadows can no longer be drawn once: they are drawn again every 2 seconds under a high sun, and up to every 0.4 seconds under a low sun or moon, when they move faster. A frame that draws them has about 1,020,000 triangles off the beach, and took about 184 ms against 140 ms in the test browser.
 
-The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are drawn once.
+No figure from a real computer has been noted since the spray, the swell and the changing light were added.
+
+The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.

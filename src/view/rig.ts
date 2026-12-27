@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, degrees, easing, wrapAngle } from '../angles';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
+import type { Daylight } from './daylight';
 import { Limb } from './limb';
 import { createWindsurfer } from './windsurfer';
 
@@ -115,7 +116,7 @@ const sailPoint = (level: number, back: number) => {
 };
 
 /** The sail in its own frame: the mast stands at z = 0 and the boom runs along +z. */
-function createSail() {
+function createSail(daylight: Daylight) {
   const rows = 40;
   const columns = 20;
   const positions: number[] = [];
@@ -159,9 +160,10 @@ function createSail() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
   // Thin cloth glows with the light that comes through it.
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uOnWhite = daylight.uniforms.uOnWhite;
+    shader.fragmentShader = `uniform vec3 uOnWhite;\n${shader.fragmentShader}`.replace(
       '#include <emissivemap_fragment>',
-      'totalEmissiveRadiance += diffuseColor.rgb * 0.34;',
+      'totalEmissiveRadiance += diffuseColor.rgb * uOnWhite * 0.34;',
     );
   };
   const sail = new THREE.Group();
@@ -193,11 +195,11 @@ function createBoom(material: THREE.Material) {
 }
 
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
-export function createRig(scene: THREE.Scene) {
+export function createRig(scene: THREE.Scene, daylight: Daylight) {
   const rig = new THREE.Group();
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
-  const cloth = createSail();
+  const cloth = createSail(daylight);
   const carbon = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
   const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const mast = new Limb(0.035, 0.018, carbon).stretch(at(0, 0, 0), at(0, MAST_HEIGHT + 0.04, 0));
