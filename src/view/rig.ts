@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, degrees, wrapAngle } from '../angles';
-import type { CruiseState } from '../cruise/cruise';
+import { clamp, degrees, easing, wrapAngle } from '../angles';
+import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import { Limb } from './limb';
 import { createWindsurfer } from './windsurfer';
 
@@ -17,9 +17,8 @@ const PLANING_LEAN = degrees(5);
 const PLANING_HEIGHT = 0.17;
 const PLANING_PITCH = degrees(7);
 const LIFT_SECONDS = 0.45;
-/** How far the rig banks into the tightest turn, and the turn rate that counts as one. */
+/** How far the rig banks into the tightest turn. */
 const FULL_BANK = degrees(9);
-const TIGHT_TURN = degrees(40);
 const BANK_SECONDS = 0.3;
 
 /** Paints each corner of a shape by where it is. */
@@ -219,12 +218,11 @@ export function createRig(scene: THREE.Scene) {
   return {
     update(state: CruiseState, seconds: number) {
       time += seconds;
-      const ease = (over: number) => 1 - Math.exp(-seconds / over);
-      lift += (Number(state.planing) - lift) * ease(LIFT_SECONDS);
+      lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
       const turned = wrapAngle(state.heading - (lastHeading ?? state.heading));
       lastHeading = state.heading;
-      const turning = seconds > 0 ? clamp(turned / seconds / TIGHT_TURN, -1, 1) : 0;
-      turn += (turning - turn) * ease(BANK_SECONDS);
+      const turning = seconds > 0 ? clamp(turned / seconds / TURN_RATE, -1, 1) : 0;
+      turn += (turning - turn) * easing(seconds, BANK_SECONDS);
 
       // Planing, the board skips over the small waves instead of rocking with them.
       const skipping = lift * (0.6 * Math.sin(time * 11) + 0.4 * Math.sin(time * 17.3));

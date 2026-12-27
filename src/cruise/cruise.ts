@@ -40,15 +40,19 @@ export interface Cruise {
   advance(intent: Intent, seconds: number): void;
 }
 
-const TURN_RATE = degrees(40);
+/** How fast the rig turns with the steering hard over, in radians per second. */
+export const TURN_RATE = degrees(40);
 const SAIL_HAUL_RATE = 0.8;
 const SPEED_RESPONSE_SECONDS = 2.5;
 const SAIL_SWING_SECONDS = 0.35;
 /** Extra slowing, in m/s², that brings a gliding rig to a real stop. */
 const WATER_DRAG = 0.15;
-/** Planing begins above the first speed and ends below the second, in m/s. The gap keeps it from flickering. */
-const PLANING_BEGINS = 7.2;
-const PLANING_ENDS = 5.8;
+/**
+ * Planing begins above the first speed and ends below the second, in m/s. The gap keeps it from flickering.
+ * Straight across the wind it takes a slight gust to begin, and then lasts through the lulls.
+ */
+const PLANING_BEGINS = 7.8;
+const PLANING_ENDS = 6.5;
 
 /** Where a cruise begins, and the heading it begins on. */
 export interface Start extends Point {
@@ -84,14 +88,14 @@ function step(motion: Motion, intent: Intent, wind: Wind): Motion {
   const offWind = wrapAngle(heading - wind.from);
 
   const target = wind.speed * speedFactor(Math.abs(offWind)) * sailIn;
-  let gliding = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
-  if (gliding > target) gliding = Math.max(target, gliding - WATER_DRAG * STEP);
+  let speedBeforeDrag = motion.speed + ((target - motion.speed) / SPEED_RESPONSE_SECONDS) * STEP;
+  if (speedBeforeDrag > target) speedBeforeDrag = Math.max(target, speedBeforeDrag - WATER_DRAG * STEP);
 
   const { position, drag } = slideAlongShore(motion, {
-    x: motion.x + Math.sin(heading) * gliding * STEP,
-    z: motion.z - Math.cos(heading) * gliding * STEP,
+    x: motion.x + Math.sin(heading) * speedBeforeDrag * STEP,
+    z: motion.z - Math.cos(heading) * speedBeforeDrag * STEP,
   });
-  const speed = gliding * (1 - drag * STEP);
+  const speed = speedBeforeDrag * (1 - drag * STEP);
 
   return {
     ...position,

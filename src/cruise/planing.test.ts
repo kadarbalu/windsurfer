@@ -8,13 +8,30 @@ function sailUntilPlaning(cruise: Cruise, angle: number) {
   expect(cruise.state.planing).toBe(true);
 }
 
-test.each([1, 2, 3])('pulling the sail in at the start, in side wind, soon has the board planing (wind %i)', (seed) => {
+const PREVAILING_SPEED = 8;
+
+test.each([1, 2, 3])('in side wind from the start, a gust soon has the board planing (wind %i)', (seed) => {
   const cruise = createCruise({ seed });
   expect(cruise.state.planing).toBe(false);
-  sail(cruise, SAIL_IN, 2);
-  expect(cruise.state.planing).toBe(false);
-  sail(cruise, SAIL_IN, 13);
-  expect(cruise.state.planing).toBe(true);
+  sailUntilPlaning(cruise, 90);
+  expect(cruise.state.wind.speed).toBeGreaterThan(PREVAILING_SPEED * 1.01);
+});
+
+test('once planing, side wind keeps it going through a lull, and bearing away in a lull ends it', () => {
+  const cruise = offshore();
+  sailUntilPlaning(cruise, 90);
+  let lull = 0;
+  while (lull < 10) {
+    holdCourse(cruise, 90, 1);
+    expect(cruise.state.planing).toBe(true);
+    lull = cruise.state.wind.speed < PREVAILING_SPEED * 1.01 ? lull + 1 : 0;
+  }
+  while (lull > 0) {
+    holdCourse(cruise, 150, 1);
+    lull = cruise.state.wind.speed < PREVAILING_SPEED * 1.01 ? lull + 1 : 0;
+    if (!cruise.state.planing) return;
+  }
+  throw new Error('still planing after the lull');
 });
 
 test('planing begins above one speed and ends below a lower one, without flickering', () => {
@@ -47,7 +64,7 @@ test.each([90, -90, 110, -110])('letting the sail out always ends planing (%i de
   // At several moments, so in gusts and in between.
   for (let time = 0; time < 5; time++) {
     sailUntilPlaning(cruise, angle);
-    holdCourse(cruise, angle, 7);
+    holdCourse(cruise, angle, 3 * time);
     sail(cruise, LET_OUT, 5);
     expect(cruise.state.planing).toBe(false);
     sail(cruise, IDLE, 5);

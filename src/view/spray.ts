@@ -65,7 +65,15 @@ export function createSpray(scene: THREE.Scene) {
   let next = 0;
   let due = 0;
 
-  /** Throws one drop from a rail of the board, `ago` seconds back along its path. */
+  /** Moves a drop along its arc, until it falls into the water. */
+  function fly(drop: number, seconds: number) {
+    const i = drop * 3;
+    if (positions[i + 1]! < 0) return;
+    velocities[i + 1]! -= GRAVITY * seconds;
+    for (let axis = 0; axis < 3; axis++) positions[i + axis]! += velocities[i + axis]! * seconds;
+  }
+
+  /** Throws one drop from a rail of the board, as if it had left `ago` seconds ago. */
   function throwDrop({ position, heading, speed }: CruiseState, ago: number) {
     const [forwardX, forwardZ] = [Math.sin(heading), -Math.cos(heading)];
     const side = Math.random() < 0.5 ? -1 : 1;
@@ -85,16 +93,13 @@ export function createSpray(scene: THREE.Scene) {
       [forwardX * along - forwardZ * outwards, between(1, 2.9), forwardZ * along + forwardX * outwards],
       next * 3,
     );
+    fly(next, ago);
     next = (next + 1) % DROPS;
   }
 
   return {
     update(state: CruiseState, seconds: number) {
-      for (let i = 0; i < DROPS * 3; i += 3) {
-        if (positions[i + 1]! < 0) continue;
-        velocities[i + 1]! -= GRAVITY * seconds;
-        for (let axis = 0; axis < 3; axis++) positions[i + axis]! += velocities[i + axis]! * seconds;
-      }
+      for (let drop = 0; drop < DROPS; drop++) fly(drop, seconds);
       due = state.planing ? due + DROPS_PER_SECOND * seconds : 0;
       for (; due >= 1; due--) throwDrop(state, Math.random() * seconds);
       placed.needsUpdate = true;

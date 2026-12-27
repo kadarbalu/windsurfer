@@ -71,7 +71,8 @@ try {
   await shoot('returned');
 
   await page.keyboard.down('ArrowUp');
-  await page.waitForFunction(() => window.game.state.planing, null, { timeout: 60_000 });
+  // It can take most of a minute for a gust to come.
+  await page.waitForFunction(() => window.game.state.planing, null, { timeout: 180_000 });
   await page.keyboard.up('ArrowUp');
   await page.waitForTimeout(1500); // For the board to lift and the spray to fly.
   await shoot('planing');

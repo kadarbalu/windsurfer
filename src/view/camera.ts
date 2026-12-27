@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, degrees, wrapAngle } from '../angles';
+import { clamp, degrees, easing, wrapAngle } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
 import { island } from '../cruise/island';
 
@@ -53,7 +53,7 @@ export function createChaseCamera() {
     },
     update(state: CruiseState, seconds: number, looking: boolean) {
       followed ??= state.heading;
-      const ease = (over: number) => 1 - Math.exp(-seconds / over);
+      const ease = (over: number) => easing(seconds, over);
       followed = wrapAngle(followed + wrapAngle(state.heading - followed) * ease(FOLLOW_SECONDS));
       sinceLook = looking ? 0 : sinceLook + seconds;
       if (sinceLook > RETURN_DELAY_SECONDS) {
