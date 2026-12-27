@@ -57,12 +57,26 @@ export function createWindsurfer() {
     figure,
     /**
      * `hands` are the two grips on the boom, front first, and `windward` points
-     * away from the sail. `pull` is how hard the sail pulls, from 0 to 1.
+     * away from the sail. `pull` is how hard the sail pulls and `lift` how far the
+     * board is up and planing, both from 0 to 1. `turn` is -1 turning hard left, 1 hard right.
      */
-    pose(hands: readonly [THREE.Vector3, THREE.Vector3], windward: THREE.Vector3, pull: number) {
+    pose(
+      hands: readonly [THREE.Vector3, THREE.Vector3],
+      windward: THREE.Vector3,
+      { pull, lift, turn }: { pull: number; lift: number; turn: number },
+    ) {
       // Sitting back against the sail: hips low and out, shoulders further out still.
-      hips.set(windward.x * (0.26 + 0.3 * pull), 0.86 - 0.12 * pull, 0.46 + windward.z * 0.14);
-      chest.set(windward.x * (0.3 + 0.52 * pull), 1.36 - 0.14 * pull, 0.38 + windward.z * 0.18);
+      // Planing takes them lower and further back, and a turn carries them to its inside.
+      hips.set(
+        windward.x * (0.26 + 0.3 * pull + 0.06 * lift) + 0.07 * turn,
+        0.86 - 0.12 * pull - 0.05 * lift,
+        0.46 + windward.z * 0.14 + 0.06 * lift,
+      );
+      chest.set(
+        windward.x * (0.3 + 0.52 * pull + 0.1 * lift) + 0.18 * turn,
+        1.36 - 0.14 * pull - 0.07 * lift,
+        0.38 + windward.z * 0.18 + 0.08 * lift,
+      );
 
       for (const { end, thigh, knee, shin, foot, sleeve, forearm, hand, flank } of sides) {
         const hip = a.copy(hips).add(c.set(0, 0, end * HIP_WIDTH));

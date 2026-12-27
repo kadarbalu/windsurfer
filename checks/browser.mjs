@@ -70,6 +70,15 @@ try {
   await page.waitForFunction((x) => Math.abs(window.game.state.position.x - x) < 1, start.position.x, { timeout: 10_000 });
   await shoot('returned');
 
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.game.state.planing, null, { timeout: 60_000 });
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(1500); // For the board to lift and the spray to fly.
+  await shoot('planing');
+  await page.keyboard.down('ArrowDown');
+  await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });
+  await page.keyboard.up('ArrowDown');
+
   // Look at the drawing alone, without the text over it.
   await page.addStyleTag({ content: 'p, #sailing-display { display: none }' });
   const { colours, sailPixels } = await page.evaluate(async (png) => {
