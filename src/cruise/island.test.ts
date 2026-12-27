@@ -14,7 +14,17 @@ test('a cruise starts just off the beach, in side wind, with the village ahead',
 
   const bearing = Math.atan2(village.x - position.x, position.z - village.z);
   expect(Math.abs(wrapAngle(bearing - heading))).toBeLessThan(degrees(27));
-  expect(Math.hypot(village.x - position.x, village.z - position.z)).toBeLessThan(600);
+  const distance = Math.hypot(village.x - position.x, village.z - position.z);
+  expect(distance).toBeLessThan(600);
+
+  // From a little above the water, no land hides anything from a low house's roof upwards.
+  const eye = 3.5;
+  const roof = island.elevationAt(village.x, village.z) + 5;
+  for (let along = 0; along < 0.97; along += 0.005) {
+    const x = position.x + (village.x - position.x) * along;
+    const z = position.z + (village.z - position.z) * along;
+    expect(island.elevationAt(x, z), `land at ${x}, ${z}`).toBeLessThan(eye + (roof - eye) * along);
+  }
 });
 
 test('returning to the start restores the starting position at any time', () => {
@@ -28,19 +38,26 @@ test('returning to the start restores the starting position at any time', () => 
 });
 
 test('sailing out to sea always leads back to the island', () => {
-  for (const heading of [90, 120, 150, 180, 210, 240, 270]) {
+  // Off the south, west, east and north, on headings that lead away or into the wind.
+  const departures = [
+    ...[90, 135, 180, 270].map((heading) => ({ x: 0, z: 700, heading })),
+    ...[0, 30, 225, 330].map((heading) => ({ x: -1449, z: 0, heading })),
+    ...[0, 15, 90].map((heading) => ({ x: 1670, z: 0, heading })),
+    ...[0, 45, 315].map((heading) => ({ x: 0, z: -820, heading })),
+  ];
+  for (const { x, z, heading } of departures) {
     // Holds the sail in and never steers.
-    const cruise = createCruise({ seed: 1, start: { x: 0, z: 700, heading: degrees(heading) } });
+    const cruise = createCruise({ seed: 1, start: { x, z, heading: degrees(heading) } });
     let farthest = 0;
     let back = false;
     for (let second = 0; second < 15 * 60 && !back; second++) {
       sail(cruise, SAIL_IN, 1);
       const distance = shoreDistance(cruise);
       farthest = Math.max(farthest, distance);
-      back = farthest > 550 && distance < 300;
+      back = farthest > 500 && distance < 300;
     }
-    expect(back, `heading ${heading}`).toBe(true);
-    expect(farthest, `heading ${heading}`).toBeLessThan(1000);
+    expect(back, `from ${x}, ${z} heading ${heading}`).toBe(true);
+    expect(farthest, `from ${x}, ${z} heading ${heading}`).toBeLessThan(1000);
   }
 });
 

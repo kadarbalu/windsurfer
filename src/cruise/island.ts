@@ -25,8 +25,8 @@ export interface NearestShore {
 const COAST_CORNERS: ReadonlyArray<readonly [x: number, z: number]> = [
   // Sheltered side: a pine cove, the sandy beach, the harbour bay and the olive terraces.
   [-800, 94], [-690, 162], [-600, 191], [-560, 149], [-520, 102], [-470, 98], [-440, 157],
-  [-400, 200], [-300, 208], [-200, 174], [-120, 166], [-40, 178], [40, 217], [130, 225],
-  [200, 200], [270, 183], [340, 200], [400, 230], [500, 225], [620, 200], [740, 157],
+  [-400, 200], [-300, 208], [-200, 174], [-120, 166], [-40, 178], [40, 195], [130, 197],
+  [200, 200], [270, 214], [340, 214], [400, 230], [500, 225], [620, 200], [740, 157],
   // Eastern end.
   [840, 94], [890, 26], [880, -42], [810, -102],
   // Open side: the arch headland, the cliffs, the ruins and the lighthouse point.
@@ -36,13 +36,16 @@ const COAST_CORNERS: ReadonlyArray<readonly [x: number, z: number]> = [
   [-800, -140], [-830, -60], [-770, -17], [-780, 26], [-850, 51],
 ];
 
-interface Rock extends Point {
+export interface Rock extends Point {
   readonly radius: number;
   readonly height: number;
 }
 
-/** The outer leg of the sea arch. The rig sails between it and the headland. */
-const ARCH_PILLAR: Rock = { x: 655, z: -262, radius: 14, height: 26 };
+/** The sea arch spans from the headland to an outer pillar, and the rig sails between them. */
+const ARCH = {
+  headland: { x: 651, z: -203 },
+  pillar: { x: 655, z: -262, radius: 14, height: 26 },
+};
 
 const ISLETS: readonly Rock[] = [
   { x: 985, z: -45, radius: 22, height: 14 },
@@ -54,21 +57,21 @@ export interface Pier {
   readonly from: Point;
   readonly to: Point;
   readonly halfWidth: number;
+  readonly height: number;
 }
 
-const PIER_HEIGHT = 1.2;
 const PIERS: readonly Pier[] = [
-  { from: { x: 178, z: 200 }, to: { x: 210, z: 262 }, halfWidth: 3 },
-  { from: { x: 210, z: 262 }, to: { x: 255, z: 270 }, halfWidth: 3 },
-  { from: { x: 330, z: 188 }, to: { x: 330, z: 235 }, halfWidth: 2 },
+  { from: { x: 178, z: 194 }, to: { x: 210, z: 262 }, halfWidth: 3, height: 1.5 },
+  { from: { x: 210, z: 262 }, to: { x: 255, z: 270 }, halfWidth: 3, height: 1.5 },
+  { from: { x: 330, z: 206 }, to: { x: 330, z: 256 }, halfWidth: 2, height: 1.5 },
 ];
 
 const LANDMARKS: readonly Landmark[] = [
   { name: 'Sandy beach', x: -130, z: 157 },
-  { name: 'Village', x: 270, z: 157 },
+  { name: 'Village', x: 270, z: 192 },
   { name: 'Olive terraces', x: 650, z: 160 },
   { name: 'Islets', x: 985, z: -45 },
-  { name: 'Sea arch', x: 651, z: -203 },
+  { name: 'Sea arch', ...ARCH.headland },
   { name: 'Limestone cliffs', x: 200, z: -200 },
   { name: 'Ruins', x: -455, z: -192 },
   { name: 'Lighthouse', x: -742, z: -205 },
@@ -80,7 +83,7 @@ const LANDMARKS: readonly Landmark[] = [
 const START = { x: -150, z: 250, heading: Math.PI / 2 };
 
 /** A smooth closed curve through the corners (Catmull-Rom). */
-function smoothLoop(corners: typeof COAST_CORNERS, stepsPerCorner: number): Point[] {
+function smoothClosedCurve(corners: typeof COAST_CORNERS, stepsPerCorner: number): Point[] {
   return corners.flatMap((_, i) => {
     const [a, b, c, d] = [-1, 0, 1, 2].map((k) => corners[(i + k + corners.length) % corners.length]!);
     return Array.from({ length: stepsPerCorner }, (_, step) => {
@@ -103,7 +106,7 @@ function nearestOnSegment(x: number, z: number, from: Point, to: Point): Point {
   return { x: from.x + dx * t, z: from.z + dz * t };
 }
 
-const COAST = smoothLoop(COAST_CORNERS, 8);
+const COAST = smoothClosedCurve(COAST_CORNERS, 8);
 
 /** The coast's straight pieces, laid out flat because the simulation searches them on every step. */
 const PIECES = Float64Array.from(
@@ -152,7 +155,7 @@ const nearestRock = (x: number, z: number, rock: Rock) => nearestRound(x, z, roc
 const nearestPier = (x: number, z: number, pier: Pier) =>
   nearestRound(x, z, nearestOnSegment(x, z, pier.from, pier.to), pier.halfWidth);
 
-const ROCKS = [ARCH_PILLAR, ...ISLETS];
+const ROCKS = [ARCH.pillar, ...ISLETS];
 
 function nearestShore(x: number, z: number): NearestShore {
   let nearest = nearestCoast(x, z);
@@ -173,7 +176,7 @@ const near = (x: number, z: number, place: Point, reachX: number, reachZ = reach
 function shoreHeight(x: number, z: number) {
   const high =
     5 + 38 * near(x, z, { x: 260, z: -205 }, 330, 110) + 16 * near(x, z, { x: -500, z: -212 }, 330, 100);
-  const low = Math.max(near(x, z, { x: -130, z: 166 }, 130), near(x, z, { x: 270, z: 183 }, 110));
+  const low = Math.max(near(x, z, { x: -130, z: 166 }, 130), near(x, z, { x: 260, z: 205 }, 120));
   return 0.8 + high * (1 - low);
 }
 
@@ -200,7 +203,9 @@ function elevationAt(x: number, z: number): number {
     const inside = -nearestRock(x, z, rock).distance;
     if (inside > 0) height = Math.max(height, rock.height * smooth(inside / (rock.radius * 0.6)));
   }
-  if (PIERS.some((pier) => nearestPier(x, z, pier).distance < 0)) height = Math.max(height, PIER_HEIGHT);
+  for (const pier of PIERS) {
+    if (nearestPier(x, z, pier).distance < 0) height = Math.max(height, pier.height);
+  }
   return height;
 }
 
@@ -209,7 +214,7 @@ export const island = {
   start: START,
   landmarks: LANDMARKS,
   piers: PIERS,
-  archPillar: ARCH_PILLAR,
+  arch: ARCH,
   /** The box that holds all the land. */
   bounds: { west: -880, east: 1060, north: -285, south: 280 },
   nearestShore,

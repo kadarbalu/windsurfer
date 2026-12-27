@@ -78,7 +78,7 @@ test('the island is much longer across the wind than along it', () => {
 });
 
 test('the sea arch has room to sail through', () => {
-  const arch = island.landmarks.find(({ name }) => name === 'Sea arch')!;
+  const { headland: arch } = island.arch;
   const cruise = createCruise({ seed: 1, start: { x: arch.x + 70, z: -230, heading: degrees(-90) } });
   let tightest = Infinity;
   while (cruise.state.position.x > arch.x - 70) {
@@ -86,5 +86,5 @@ test('the sea arch has room to sail through', () => {
     tightest = Math.min(tightest, shoreDistance(cruise));
   }
   expect(tightest).toBeGreaterThan(10);
-  expect(island.nearestShore(island.archPillar.x, island.archPillar.z).distance).toBeLessThan(0);
+  expect(island.nearestShore(island.arch.pillar.x, island.arch.pillar.z).distance).toBeLessThan(0);
 });

@@ -1,12 +1,13 @@
 import { degrees } from '../angles';
 
 /** Half the width of the no-go zone, measured from the wind. */
-export const NO_GO_ANGLE = degrees(40);
+const NO_GO_DEGREES = 40;
+export const NO_GO_ANGLE = degrees(NO_GO_DEGREES);
 
 /** Angle off the wind, and speed there as a share of wind speed. */
 const CURVE: ReadonlyArray<readonly [angle: number, factor: number]> = [
   [0, 0],
-  [40, 0],
+  [NO_GO_DEGREES, 0],
   [50, 0.6],
   [70, 0.85],
   [100, 1],

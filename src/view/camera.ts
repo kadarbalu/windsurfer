@@ -10,13 +10,20 @@ const RETURN_DELAY_SECONDS = 3;
 const RETURN_SECONDS = 1.5;
 /** How far the camera stays above land and water, in metres. */
 const HEADROOM = 1;
+const GROUND_MARGIN = 4;
 const BACK_OFF_SECONDS = 0.8;
+
+/** The highest ground at or just around a point, because the drawn land can bulge above its true height. */
+function groundAround(x: number, z: number) {
+  const spots = [[0, 0], [GROUND_MARGIN, 0], [-GROUND_MARGIN, 0], [0, GROUND_MARGIN], [0, -GROUND_MARGIN]] as const;
+  return Math.max(0, ...spots.map(([dx, dz]) => island.elevationAt(x + dx, z + dz)));
+}
 
 /** The longest clear reach from `target` along `direction`, up to `DISTANCE`, that stays above land and water. */
 function clearReach(target: THREE.Vector3, direction: THREE.Vector3) {
   const isClear = (reach: number) =>
     target.y + direction.y * reach >
-    Math.max(0, island.elevationAt(target.x + direction.x * reach, target.z + direction.z * reach)) + HEADROOM;
+    groundAround(target.x + direction.x * reach, target.z + direction.z * reach) + HEADROOM;
   let reach = 0;
   while (reach < DISTANCE && isClear(reach + 0.25)) reach += 0.25;
   return reach;

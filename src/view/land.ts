@@ -57,10 +57,10 @@ function createGround() {
 /** The piers have straight edges the ground's grid can't draw, so each gets its own deck over it. */
 function createPiers() {
   const stone = new THREE.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 1 });
-  return island.piers.map(({ from, to, halfWidth }) => {
+  return island.piers.map(({ from, to, halfWidth, height }) => {
     const length = Math.hypot(to.x - from.x, to.z - from.z) + halfWidth * 2;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(halfWidth * 2, 3, length), stone);
-    deck.position.set((from.x + to.x) / 2, 0.1, (from.z + to.z) / 2);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(halfWidth * 2, height + 1, length), stone);
+    deck.position.set((from.x + to.x) / 2, (height - 1) / 2 + 0.02, (from.z + to.z) / 2);
     deck.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
     return deck;
   });
@@ -68,16 +68,15 @@ function createPiers() {
 
 /** The span joining the arch's pillar to the headland. */
 function createArchSpan() {
-  const { archPillar } = island;
-  const headland = island.landmarks.find(({ name }) => name === 'Sea arch')!;
-  const length = headland.z - archPillar.z + 12;
+  const { headland, pillar: rock } = island.arch;
+  const length = headland.z - rock.z + 12;
   const span = new THREE.Mesh(
     new THREE.BoxGeometry(20, 10, length),
     new THREE.MeshStandardMaterial({ color: LIMESTONE, roughness: 1 }),
   );
-  span.position.set(archPillar.x, ARCH_CLEARANCE + 5, (archPillar.z + headland.z) / 2);
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(9, 14, 24, 10), span.material);
-  pillar.position.set(archPillar.x, 11, archPillar.z);
+  span.position.set(rock.x, ARCH_CLEARANCE + 5, (rock.z + headland.z) / 2);
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(rock.radius * 0.65, rock.radius, rock.height, 10), span.material);
+  pillar.position.set(rock.x, rock.height / 2 - 1, rock.z);
   return [span, pillar];
 }
 

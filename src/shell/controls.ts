@@ -7,6 +7,7 @@ const RADIANS_PER_PIXEL = 0.005;
 /** Turns keys into sailing intent, and mouse drags into looking around. */
 export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pitch: number) => void) {
   const held = new Set<string>();
+  let returning = false;
   let dragging = false;
 
   const nameOf = (event: KeyboardEvent) => event.key.toLowerCase();
@@ -15,7 +16,8 @@ export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pi
     // Leave browser shortcuts such as Alt+Left alone.
     if (event.altKey || event.ctrlKey || event.metaKey || !GAME_KEYS.includes(nameOf(event))) return;
     event.preventDefault();
-    held.add(nameOf(event));
+    if (nameOf(event) === RETURN_KEY) returning = true;
+    else held.add(nameOf(event));
   });
   addEventListener('keyup', (event) => held.delete(nameOf(event)));
   // A key released in another window never reports it.
@@ -34,11 +36,14 @@ export function createControls(canvas: HTMLCanvasElement, look: (yaw: number, pi
 
   const axis = (negative: string, positive: string) => Number(held.has(positive)) - Number(held.has(negative));
   return {
-    get intent(): Intent {
+    /** What the player wants now. Taking it uses up a press of the return key. */
+    takeIntent(): Intent {
+      const returnToStart = returning;
+      returning = false;
       return {
         steer: axis('arrowleft', 'arrowright'),
         sail: axis('arrowdown', 'arrowup'),
-        returnToStart: held.has(RETURN_KEY),
+        returnToStart,
       };
     },
     get looking() {

@@ -41,7 +41,7 @@ try {
   await shoot('looking');
   await page.mouse.up();
 
-  await page.keyboard.press('r', { delay: 200 });
+  await page.keyboard.press('r');
   await page.waitForFunction((x) => Math.abs(window.game.state.position.x - x) < 1, start.position.x, { timeout: 10_000 });
   await shoot('returned');
 

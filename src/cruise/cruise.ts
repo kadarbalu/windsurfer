@@ -1,6 +1,6 @@
 import { clamp, degrees, wrapAngle } from '../angles';
 import { homing } from './homing';
-import { island } from './island';
+import { island, type Point } from './island';
 import { slideAlongShore } from './landfall';
 import { speedFactor } from './speedCurve';
 
@@ -19,7 +19,7 @@ export interface Intent {
  * Angles are radians clockwise from north, seen from above.
  */
 export interface CruiseState {
-  /** Metres on the island's map: x grows eastwards, z grows southwards. */
+  /** Metres from the middle of the island: x grows eastwards, z grows southwards. */
   readonly position: { readonly x: number; readonly z: number };
   readonly heading: number;
   /** Metres per second. */
@@ -46,9 +46,7 @@ const SAIL_SWING_SECONDS = 0.35;
 const WATER_DRAG = 0.15;
 
 /** Where a cruise begins, and the heading it begins on. */
-export interface Start {
-  readonly x: number;
-  readonly z: number;
+export interface Start extends Point {
   readonly heading: number;
 }
 
@@ -100,11 +98,11 @@ function step(motion: Motion, intent: Intent): Motion {
 }
 
 /**
- * Starts a cruise at rest, with the wind from the side and the sail let out.
+ * Starts a cruise at rest with the sail let out, off the beach unless told otherwise.
  * The seed is for the wind's variations; today's steady wind has none to draw.
  */
 export function createCruise({ start = island.start }: { seed: number; start?: Start }): Cruise {
-  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: degrees(90) };
+  const atStart: Motion = { ...start, speed: 0, sailIn: 0, sailAngle: restingSailAngle(wrapAngle(start.heading - WIND.from), 0) };
   let current = atStart;
   let previous = current;
   let elapsed = 0;

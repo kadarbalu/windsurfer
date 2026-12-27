@@ -33,7 +33,7 @@ let last = performance.now();
 requestAnimationFrame(function frame(now) {
   const seconds = Math.min(Math.max(now - last, 0) / 1000, LONGEST_FRAME_SECONDS);
   last = now;
-  cruise.advance(controls.intent, seconds);
+  cruise.advance(controls.takeIntent(), seconds);
   view.draw(cruise.state, seconds, controls.looking);
   requestAnimationFrame(frame);
 });

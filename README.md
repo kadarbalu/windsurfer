@@ -18,4 +18,4 @@ The browser check needs Chromium once: `npx playwright install chromium`.
 
 `npm run build` writes the whole game to one file, `dist/index.html`.
 
-The cruise simulation decides everything about sailing and knows nothing about graphics or keys. The view only reads its state.
+The cruise simulation decides everything about sailing and knows nothing about graphics or keys. The view only reads its state. Both use the same island definition, so the shore the player sees is the shore that stops the rig.
