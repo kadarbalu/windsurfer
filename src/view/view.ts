@@ -89,7 +89,7 @@ export function createView(canvas: HTMLCanvasElement, body: Body) {
       title.update(chase.camera, state, seconds);
       sky.update(chase.camera.position, seconds);
       renderer.info.reset();
-      rigShadow.draw(renderer, rig.drawn);
+      rigShadow.draw(renderer, rig.figure);
       renderer.render(scene, chase.camera);
     },
   };

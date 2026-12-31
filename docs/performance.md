@@ -182,7 +182,7 @@ Slower computers get no simpler shadow. Drawn without a graphics card, a frame t
 
 ## On a slower computer
 
-The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
+The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and land shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
 
 | Step | Whole frame off the beach, drawn without a graphics card |
 | --- | --- |

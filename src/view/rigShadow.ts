@@ -3,12 +3,15 @@ import type { Daylight } from './daylight';
 
 /** Only what is on this layer casts the rig's shadow. */
 const CASTERS = 1;
-/** The rig and windsurfer fit in a ball of this size around a point this high above the board, however they lean. */
+/** However they lean, no part of the rig and windsurfer is further than `REACH` metres from a point `MIDDLE` metres above the board. */
 const REACH = 3.1;
 const MIDDLE = 2.1;
+/** How many pixels wide and high the map is. */
 const MAP_SIZE = 1024;
 /** The coarsest copy of the map that is used, where each pixel is 19 centimetres wide. */
 const COARSEST = 5;
+/** In this even coarser copy a pixel is wide enough to notice anything that the softest edge can reach. */
+const SEARCHED = COARSEST + 2;
 /** How wide the shadow's edge is close behind the rig, and how much wider it gets with each metre, in metres. */
 const EDGE = 0.025;
 const EDGE_WIDENS = 0.025;
@@ -32,9 +35,11 @@ export const RIG_SHADE_GLSL = /* glsl */ `
   float rigShade(vec3 world) {
     vec3 at = (uRigShadowPlace * vec4(world, 1.0)).xyz;
     if (at.z < 0.0 || any(greaterThan(abs(at.xy - 0.5), vec2(0.5)))) return 0.0;
-    // How much of the light is covered around here, and how far away on average by what covers it.
-    vec2 around = textureLod(uRigCover, at.xy, ${float(COARSEST)}).rg;
-    if (around.r < 0.001) return 0.0;
+    vec2 widely = textureLod(uRigCover, at.xy, ${float(SEARCHED)}).rg;
+    if (widely.r <= 0.0) return 0.0;
+    // How much of the light is covered around here, and how far away on average by what covers it. What is further
+    // aside counts a little, so that there is an answer all the way to the end of the soft edge.
+    vec2 around = textureLod(uRigCover, at.xy, ${float(COARSEST)}).rg + 0.02 * widely;
     float behind = (at.z - around.g / around.r) * ${float(REACH * 2)};
     // The further the shadow falls, the softer it is.
     float edge = ${float(EDGE)} + ${float(EDGE_WIDENS)} * max(behind, 0.0);
@@ -72,7 +77,7 @@ const TO_MAP = new THREE.Matrix4().makeTranslation(0.5, 0.5, 0.5).scale(new THRE
 
 /**
  * The shadow of the rig and windsurfer. A small map of them, seen from the sun or moon, is drawn for every frame
- * and moves with them. It has to hold only the rig: whatever lies behind that, at any distance, is in its shadow.
+ * and moves with them. It has to hold only the rig: whatever lies behind that is in its shadow, until that fades out far away.
  */
 export function createRigShadow(daylight: Daylight) {
   const map = new THREE.WebGLRenderTarget(MAP_SIZE, MAP_SIZE, {
@@ -128,7 +133,12 @@ export function createRigShadow(daylight: Daylight) {
         .replace('#include <common>', '#include <common>\nvarying vec3 vShadedAt;')
         .replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\nvShadedAt = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+          /* glsl */ `#include <project_vertex>
+          vec4 shadedAt = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            shadedAt = instanceMatrix * shadedAt;
+          #endif
+          vShadedAt = (modelMatrix * shadedAt).xyz;`,
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vShadedAt;\n${glsl}`)
@@ -151,12 +161,12 @@ export function createRigShadow(daylight: Daylight) {
     fallOn(material: THREE.Material) {
       shadeMaterial(material, RIG_SHADE_GLSL, 'rigShade(vShadedAt)', uniforms);
     },
-    /** Lets the parts of the rig cast the shadow, and catch it from each other. The part `under` water casts none. */
-    castBy(rig: THREE.Object3D, under: THREE.Object3D) {
+    /** Lets the parts of the rig cast the shadow, and catch it from each other. The part that is `underwater` casts none. */
+    castBy(rig: THREE.Object3D, underwater: THREE.Object3D) {
       const materials = new Set<THREE.Material>();
       rig.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return;
-        if (part !== under) part.layers.enable(CASTERS);
+        if (part !== underwater) part.layers.enable(CASTERS);
         materials.add(part.material);
       });
       const shade = 'ownShade(vShadedAt, inverseTransformDirection(normal, viewMatrix))';

@@ -47,7 +47,7 @@ export function createLand(scene: THREE.Scene, rigShadow: RigShadow) {
   const planting = createPlanting(buildings, terraces.olives);
   const ground = createGround();
   const arch = createArch();
-  // Close to the shore the rig's shadow reaches the beach, the quay and the arch.
+  // Close to the shore the rig's shadow reaches the beach, the quay and the arch. Boats and dolphins share the painted material.
   for (const material of [ground.material, arch.material, PAINTED]) rigShadow.fallOn(material);
   scene.add(
     ground,
