@@ -4,6 +4,7 @@ import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { Limb } from './limb';
+import { createModels } from './prototypeModels';
 import { PANELS, SAILS, type SailColours } from './sails';
 import { createWindsurfer } from './windsurfer';
 
@@ -213,10 +214,12 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   const windsurfer = createWindsurfer();
   rig.add(createBoard(), swingingSail, windsurfer.figure);
   scene.add(rig);
+  const models = createModels(windsurfer.figure, rig);
 
   const chooseSail = (sail: SailColours) => {
     paint(sail);
     windsurfer.dress(sail);
+    models.dress(sail);
   };
   chooseSail(SAILS[0]!);
 
@@ -233,6 +236,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
   return {
     /** Gives the sail other colours, and the windsurfer clothes to match. */
     chooseSail,
+    models,
+    group: rig,
     update(state: CruiseState, stance: Stance, seconds: number) {
       time += seconds;
       lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
@@ -289,6 +294,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
       // How far the boom reaches over to the windsurfer.
       const crowding = Math.max(0, -Math.sin(sailAngle) * side);
       windsurfer.pose(hands, windward, { pull, lift, turn, time, crowding, mastHolds, stance });
+      models.pose(windsurfer.joints);
     },
   };
 }

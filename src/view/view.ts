@@ -69,7 +69,9 @@ export function createView(canvas: HTMLCanvasElement) {
       chase.camera.aspect = width / height;
       chase.camera.updateProjectionMatrix();
     },
-    draw(state: CruiseState, seconds: number, looking: boolean) {
+    models: rig.models,
+    /** PROTOTYPE: `from` and `to` place the camera beside the rig, in the board's own frame. */
+    draw(state: CruiseState, seconds: number, looking: boolean, closeUp?: { from: number[]; to: number[]; zoom?: number }) {
       daylight.update(state);
       land.update(state, daylight);
       swell.update(state);
@@ -82,6 +84,11 @@ export function createView(canvas: HTMLCanvasElement) {
       dolphins.update(state, seconds);
       chase.update(state, seconds, looking);
       title.update(chase.camera, state, seconds);
+      if (closeUp) {
+        const upright = new THREE.Matrix4().makeRotationY(-state.heading).setPosition(rig.group.position);
+        chase.camera.position.fromArray(closeUp.from).applyMatrix4(upright);
+        chase.camera.lookAt(new THREE.Vector3().fromArray(closeUp.to).applyMatrix4(upright));
+      }
       sky.update(chase.camera.position, seconds);
       renderer.render(scene, chase.camera);
     },

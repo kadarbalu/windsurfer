@@ -2,6 +2,7 @@ import { createCruise, type CruiseState, type Intent } from './cruise/cruise';
 import { createControls } from './shell/controls';
 import { createFrameRate } from './shell/frameRate';
 import { createHeldKeys } from './shell/keys';
+import { createSwitcher } from './shell/prototypeSwitcher';
 import { createHints } from './shell/hints';
 import { createPaceKeeper } from './shell/paceKeeper';
 import { createSailingDisplay } from './shell/sailingDisplay';
@@ -76,8 +77,24 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
     last = undefined;
     pace.forget();
   });
+  createSwitcher(view.models.show);
+  // PROTOTYPE: holds one moment still, so that every windsurfer is seen in the same one.
+  let held_: CruiseState | undefined;
+  Object.assign(window, {
+    prototype: {
+      ready: view.models.ready,
+      triangles: view.models.triangles,
+      hold: () => void (held_ = { ...cruise.state }),
+      letGo: () => void (held_ = undefined),
+      shoot(timeOfDay: number, closeUp?: { from: number[]; to: number[] }) {
+        view.draw({ ...held_!, timeOfDay }, 0, false, closeUp);
+        return canvas.toDataURL('image/png');
+      },
+    },
+  });
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
+    if (held_) return void (last = undefined);
     if (document.hidden) return;
     const gap = last === undefined ? 0 : Math.max(now - last, 0) / 1000;
     last = now;

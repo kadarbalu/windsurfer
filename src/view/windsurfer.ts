@@ -4,6 +4,7 @@ import type { Stance } from '../cruise/changingSides';
 import { CHEST_BEHIND, HIPS_BEHIND, mastGripInGybe, placeFootInGybe } from './gybeSteps';
 import { createHead } from './head';
 import { Limb } from './limb';
+import { createJoints } from './prototypeModels';
 import type { SailColours } from './sails';
 import { ANKLE_HEIGHT, alongFor, createFooting, curve, jointOffset, mastGripInTack, placeFootInTack } from './tackSteps';
 import { createTorso } from './torso';
@@ -90,8 +91,11 @@ export function createWindsurfer() {
   // Scratch points, reused every frame.
   const [a, b, c, grip, joint] = [point(), point(), point(), point(), point()];
 
+  const joints = createJoints();
   return {
     figure,
+    /** PROTOTYPE: where everything went in the last pose. */
+    joints,
     /** Gives the clothes the colours of a sail. */
     dress({ main, accent, pale }: SailColours) {
       for (const part of [shirt, sleeves, cap]) part.color.set(main);
@@ -155,6 +159,12 @@ export function createWindsurfer() {
         place.toes.set(-windward.x * 0.17, -0.05, -0.04 - 0.1 * Math.max(0, windward.z));
       }
 
+      joints.hips.copy(hips);
+      joints.chest.copy(chest);
+      joints.shoulders.copy(shoulders);
+      joints.facing.copy(facing);
+      joints.boom.subVectors(hands[1], hands[0]).normalize();
+      joints.mast.subVectors(mastHolds[0], mastHolds[1]).normalize();
       for (const { end, thigh, knee, shin, foot, sleeve, forearm, hand } of sides) {
         /** How far this side of the body is on its way from the front of the board to the back. */
         const along = alongFor(end, stance.move ? stance.across : side);
@@ -170,6 +180,10 @@ export function createWindsurfer() {
         const spare = Math.min(1, halfway * 4) * Math.max(0, jointOffset(HALF_LEG, hip.distanceTo(ankle)) - settledBend);
         bend.addScaledVector(facing, settledBend + 0.4 * spare);
         bend.addScaledVector(shoulders, end * (0.05 + (gybing ? 0.25 : 0.8) * spare));
+        const noted = joints.sides[(end + 1) / 2]!;
+        noted.knee.copy(bend);
+        noted.ankle.copy(ankle);
+        noted.toes.copy(footing.toes);
         thigh.stretch(hip, bend);
         knee.stretch(bend, c.lerpVectors(bend, ankle, 0.1));
         shin.stretch(bend, ankle);
@@ -194,6 +208,9 @@ export function createWindsurfer() {
         const elbow = joint.lerpVectors(shoulder, grip, 0.5);
         const drop = Math.max(0.07, jointOffset(HALF_ARM, shoulder.distanceTo(grip)));
         elbow.y -= THREE.MathUtils.lerp(0.07, drop, Math.min(1, halfway * 4));
+        noted.elbow.copy(elbow);
+        noted.grip.copy(grip);
+        noted.onMast = onMast;
         sleeve.stretch(shoulder, elbow);
         forearm.stretch(elbow, grip);
         hand.stretch(b.copy(grip).add({ x: 0, y: 0, z: -0.035 }), c.copy(grip).add({ x: 0, y: 0, z: 0.035 }));
@@ -211,6 +228,7 @@ export function createWindsurfer() {
         settled * (windward.x * 0.25 - LOOK_ASIDE * turn) + (gybing ? 0 : side * Math.PI * smooth(halfway)),
         settled * windward.x * -0.1 * pull,
       );
+      joints.look.copy(head.rotation);
     },
   };
 }
