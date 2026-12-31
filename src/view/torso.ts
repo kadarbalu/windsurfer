@@ -117,12 +117,12 @@ export function createTorso(cloths: Readonly<Record<'shorts' | 'harness' | 'shir
   const turned = new THREE.Matrix4();
   return {
     body,
-    /** Reaches from the hips to the base of the neck, with the shoulders along the board. */
-    stretch(hips: THREE.Vector3, neck: THREE.Vector3) {
+    /** Reaches from the hips to the base of the neck, with the shoulders in line with `shoulders`. */
+    stretch(hips: THREE.Vector3, neck: THREE.Vector3, shoulders: THREE.Vector3) {
       up.subVectors(neck, hips);
       const length = up.length();
       up.divideScalar(length);
-      across.set(0, 0, 1).addScaledVector(up, -up.z).normalize();
+      across.copy(shoulders).addScaledVector(up, -up.dot(shoulders)).normalize();
       turned.makeBasis(forward.crossVectors(up, across), up, across);
       body.position.copy(hips);
       body.quaternion.setFromRotationMatrix(turned);
