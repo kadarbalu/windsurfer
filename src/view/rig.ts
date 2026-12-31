@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, degrees, easing, wrapAngle } from '../angles';
-import { SAIL_AMIDSHIPS, type Stance } from '../cruise/changingSides';
+import { clamp, degrees, easing, smooth, wrapAngle } from '../angles';
+import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { Limb } from './limb';
@@ -22,6 +22,8 @@ const PLANING_LEAN = degrees(5);
 const PLANING_HEIGHT = 0.17;
 const PLANING_PITCH = degrees(7);
 const LIFT_SECONDS = 0.45;
+/** Within about this angle of the board's middle the sail is passing from one side to the other. */
+const SAIL_AMIDSHIPS = 0.2;
 /** How far the rig banks into the tightest turn. */
 const FULL_BANK = degrees(9);
 const BANK_SECONDS = 0.3;
@@ -253,29 +255,39 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
         'YXZ',
       );
 
-      // -1 to 1: which side the sail is on, passing smoothly through the middle.
-      const sailSide = clamp(state.sailAngle / SAIL_AMIDSHIPS, -1, 1);
-      // The side away from the windsurfer. In a tack they come around the mast, so it never lies in the middle.
-      const side = stance.move ? -Math.sign(stance.across) || 1 : -stance.across;
+      const { sailAngle } = stance;
+      // -1 to 1: which side the sail is on, passing smoothly through the middle, over the tail or the nose.
+      const sailSide = clamp(Math.sin(sailAngle) / SAIL_AMIDSHIPS, -1, 1);
+      // The side away from the windsurfer.
+      const side = stance.across > 0 ? -1 : 1;
       // Nobody can hang on a sail that is in the middle or blown over to them, nor on their way around the mast.
-      const hanging = clamp(sailSide * Math.sign(side), 0, 1) * Math.abs(stance.across);
+      const hanging = clamp(sailSide * side, 0, 1) * Math.abs(stance.across);
       const drive = clamp(state.speed / state.wind.speed, 0, 1);
       const pull = drive * hanging;
       // Lean the sail and windsurfer against the wind.
-      const lean = Math.sign(side) * (pull * FULL_LEAN + hanging * lift * PLANING_LEAN);
-      swingingSail.rotation.set(0, state.sailAngle, lean, 'ZYX');
+      const lean = side * (pull * FULL_LEAN + hanging * lift * PLANING_LEAN);
+      swingingSail.rotation.set(0, sailAngle, lean, 'ZYX');
       cloth.scale.x = sailSide * (0.35 + 0.65 * drive);
       swingingSail.updateMatrix();
 
-      const letOut = 1 - state.sailIn;
+      const gybing = stance.move === 'gybe';
+      // With the sail let out or square across the board, the hands hold the boom closer to the mast.
+      const square = Math.max(0, Math.sin(sailAngle) * side) ** 4;
+      const leaving = gybing ? smooth(4 * (1 - Math.abs(stance.across))) : 0;
+      const inwards = Math.max(1 - state.sailIn, square + (1 - square) * leaving);
       hands.forEach((hand, i) => {
-        const alongBoom = 0.5 - 0.2 * letOut + i * (0.42 - 0.12 * letOut);
+        const alongBoom = 0.5 - 0.2 * inwards + i * (0.42 - 0.12 * inwards);
         hand.set(-side * 0.22, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
       });
       mastHolds.forEach((hold, i) => hold.set(0, MAST_HOLD_HEIGHT - i * 0.12, 0).applyMatrix4(swingingSail.matrix));
-      windward.set(-Math.cos(state.sailAngle) * side, 0, Math.sin(state.sailAngle) * side);
+      windward.set(-Math.cos(sailAngle) * side, 0, Math.sin(sailAngle) * side);
+      if (gybing) {
+        // The sail swings away over the nose, and they stay behind the mast with the wind at their back.
+        windward.x = -Math.max(0, Math.cos(sailAngle)) * side;
+        windward.z = Math.sqrt(1 - windward.x ** 2);
+      }
       // How far the boom reaches over to the windsurfer.
-      const crowding = Math.max(0, -Math.sin(state.sailAngle) * side);
+      const crowding = Math.max(0, -Math.sin(sailAngle) * side);
       windsurfer.pose(hands, windward, { pull, lift, turn, time, crowding, mastHolds, stance });
     },
   };

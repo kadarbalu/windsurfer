@@ -136,6 +136,15 @@ For #34 the windsurfer steps around the mast in a tack, which adds only script t
 
 The average leaves 4.3 of the 16.7 ms. The rate with the limit on, on the computer's own screen, has yet to be noted.
 
+For #35 the sail swings over the nose in a gybe, which again adds only script time. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and gybing back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, with about 1,900 frames a run.
+
+| What | Before | After |
+| --- | --- | --- |
+| Average time for a whole frame | 9.4 ms | 9.5 ms |
+| Slowest frame | 28 ms | 28 ms |
+
+The rate with the limit on, on the computer's own screen, has yet to be noted.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.

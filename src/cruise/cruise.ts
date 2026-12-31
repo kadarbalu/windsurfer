@@ -89,7 +89,7 @@ interface Motion {
 }
 
 /** Where the sail settles for a signed angle off the wind: pulled in it works, let out it streams downwind. */
-function restingSailAngle(offWind: number, sailIn: number): number {
+export function restingSailAngle(offWind: number, sailIn: number): number {
   const pulledIn = clamp((Math.abs(offWind) - degrees(15)) / 2, 0, degrees(82));
   const letOut = Math.min(Math.abs(offWind), degrees(90));
   return Math.sign(offWind) * (letOut + (pulledIn - letOut) * sailIn);
