@@ -28,6 +28,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #40 | MacBook Air M1 (2020) | 2400 × 1416, 410,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #38 | MacBook Air M1 (2020), test browser | 2880 × 1626, 437,000 to 493,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #39 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 1,196,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #41 | MacBook Air M1 (2020), test browser on a 100 Hz screen | 2880 × 1800, 419,000 to 490,000 triangles | 72 to 77 | 21 ms |
 
 ## What a frame costs
 
@@ -191,6 +192,21 @@ For #39 the sail has creases, a sheen and a clear window, and the board a glossy
 With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took about 200 ms.
 
 Slower computers get the same cloth and board. Drawn without a graphics card, a frame took 2% and 7% longer in two runs, which is about as much as the runs differ from each other. The new surfaces cost something only where the rig is drawn, and the steps to a plainer picture already draw fewer of those pixels.
+
+For #41 the sea has whitecaps, and the wake and the shore have natural foam. All of it shares one small pattern, drawn once at the start. Where the water is too calm or too far off for whitecaps, most of their part is left out. Measured on 2026-12-31 on the MacBook Air M1, in a test browser without the frame rate limit, waiting for the graphics card after every third frame, so compare only within this table. The picture was 2880 × 1800. The times are the median of 7 blocks of 45 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Open side in a gust, sailing | 13.5 ms | 13.1 ms |
+| Beach, lying still | 16.6 ms | 15.2 ms |
+| Close to the cliffs, lying still | 16.1 ms | 16.6 ms |
+| Sheltered side, sailing | 15.6 ms | 14.8 ms |
+
+Blocks at one place differed by up to about 2 ms, so on this graphics card the foam makes no difference that stands out. Building the scene at the start takes about 0.3 s longer.
+
+With the limit on, `#fps` was read off the beach on an external screen that shows 100 frames per second. It gave 72 to 77, and no frame took more than 21 ms once the first five seconds were over. In those one frame took 160 ms. The rate on the computer's own screen, which shows 60, has yet to be noted.
+
+Slower computers get the same foam. Drawn without a graphics card, a frame took about 5% longer on the open side in a gust, and about 18% longer close to the cliffs, where foam fills much of the water. The steps to a plainer picture draw fewer of those pixels too.
 
 ## On a slower computer
 

@@ -14,9 +14,10 @@ export const SWELL_GLSL = /* glsl */ `
   uniform vec4 uChartArea;
   uniform float uSwellTurns[${swellWaves.length}];
 
-  // Depth in metres, and the size of the swell from 0 to 1.
-  vec2 waterAt(vec2 p) {
-    return texture2D(uWaterChart, clamp((p - uChartArea.xy) / uChartArea.zw, 0.0, 1.0)).rg;
+  // Depth in metres, the size of the swell from 0 to 1, metres to the nearest land, and the size of the swell that
+  // breaks against a shore here.
+  vec4 waterAt(vec2 p) {
+    return texture2D(uWaterChart, clamp((p - uChartArea.xy) / uChartArea.zw, 0.0, 1.0));
   }
   vec3 swellAt(vec2 p, float detail) {
     vec3 swell = vec3(0.0);

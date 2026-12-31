@@ -11,7 +11,7 @@ export interface Wind {
 export const PREVAILING_WIND: Wind = { from: 0, speed: 8 };
 
 /** Gusts add up to this share of the prevailing wind's speed. */
-const STRONGEST_GUST = 0.25;
+export const STRONGEST_GUST = 0.25;
 /** How far the wind shifts to either side of the prevailing wind. */
 export const WIDEST_SHIFT = degrees(10);
 /** The gust waves, from -1 to 1, bring a gust above the first level and its full strength at the second. */
