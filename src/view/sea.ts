@@ -112,10 +112,12 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
           float shown = 1.0 - smoothstep(0.25, 1.0, pixel * stretch.x);
           float steepness = height * strength * stretch.x;
           spread += ${SPREAD_OF_RIPPLES.toFixed(4)} * steepness * steepness * (1.0 - shown * shown);
+          // On average the noise is a half. Most of the sea is far off, so leaving it out there saves a lot.
+          if (shown == 0.0) return height * 0.5;
           vec3 ripple = noiseAndSlope(vec2(dot(vWorld.xz, along), dot(vWorld.xz, across)) * stretch - drift);
           vec2 rise = height * strength * shown * ripple.yz * stretch;
           slope += rise.x * along + rise.y * across;
-          return height * ripple.x;
+          return height * mix(0.5, ripple.x, shown);
         }
         vec2 turned(vec2 direction, float angle) {
           return cos(angle) * direction + sin(angle) * vec2(-direction.y, direction.x);

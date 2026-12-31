@@ -25,7 +25,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #37 | MacBook Air M1 (2020) | 2880 × 1416, 282,000 triangles | 60 | 18 ms |
-| 2026-12-31 | #40, planing off the beach | MacBook Air M1 (2020), on another screen that shows 100 | 2400 × 2558, 398,000 triangles | 77 | 21 ms |
+| 2026-12-31 | #40, planing off the beach | MacBook Air M1 (2020), on another screen that shows 100 | 2400 × 2558, 396,000 triangles | 76 | 21 ms |
 
 ## What a frame costs
 
@@ -157,14 +157,14 @@ For #37 the windsurfer has a downloaded body with a skeleton. The figure takes 1
 
 So the new body costs less than the difference from one run to the next, and leaves about 4.6 of the 16.7 ms. With the limit on, in Chrome on the computer's own screen, the rate stayed at 60, and no frame took more than 18 ms.
 
-For #40 the water has two finer sizes of ripples and a new sparkle. The slopes of the ripples are now worked out exactly from one sample of each size, where they took three, and that pays for the new ones. Measured on 2026-12-31 on the MacBook Air M1, sailing on the open side and lying still in the shallows, in a test browser without the frame rate limit. The picture was 2880 × 1800. Each version ran three times, with 150 frames a run. The times are the average of the three runs' median frames.
+For #40 the water has two finer sizes of ripples and a new sparkle. The slopes of the ripples are now worked out exactly from one sample of each size, where they took three, and sizes too small to see are left out. That pays for the new ones. Measured on 2026-12-31 on the MacBook Air M1, sailing on the open side and lying still in the shallows, in a test browser without the frame rate limit. The picture was 2880 × 1800. Each version ran three times, with 150 frames a run. The times are the average of the three runs' median frames.
 
 | Where | Before | After |
 | --- | --- | --- |
-| Open side | 10.8 ms | 10.5 ms |
-| Shallows | 12.7 ms | 12.3 ms |
+| Open side | 10.7 ms | 10.0 ms |
+| Shallows | 12.5 ms | 12.2 ms |
 
-The difference is no larger than that between runs, so the water costs about the same as before. The rate in the table above was read with `#fps` in a test browser, on a picture with 18% more pixels than the computer's own full screen. The rate on that screen has yet to be noted.
+So the water costs no more than before. Drawn without a graphics card, a frame took 83 to 100 ms where it took 83. The rate in the table above was read with `#fps` in a test browser, on a picture with 18% more pixels than the computer's own full screen. The rate on that screen has yet to be noted.
 
 ## On a slower computer
 
