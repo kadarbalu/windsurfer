@@ -19,13 +19,15 @@ const NOSE = -1.35;
 /** Half the board's width at a distance from the nose, where 0 is the nose and 1 the tail. */
 const halfWidth = (t: number) => 0.35 * Math.min(1, (t / 0.42) ** 0.55) * (1 - 0.42 * Math.max(0, (t - 0.5) / 0.5) ** 2);
 
-/** Grit, which fades where it is finer than a pixel. `at` is in metres. */
+/** Grit, which fades where it is finer than a pixel. `at` is in metres, and `pixel` is how many of them a pixel covers. */
 const GRIT_GLSL = /* glsl */ `
   ${NOISE_GLSL}
   ${NOISE_SLOPE_GLSL}
+  float pixelOnBoard() {
+    return max(length(dFdx(vOnBoard.xz)), length(dFdy(vOnBoard.xz)));
+  }
   // How much light the grit takes away, then how steeply it rises to the right and the back.
-  vec3 grit(vec2 at) {
-    float pixel = max(length(dFdx(at)), length(dFdy(at)));
+  vec3 grit(vec2 at, float pixel) {
     vec3 coarse = noiseAndSlope(at * 130.0) * (1.0 - smoothstep(0.3, 1.0, pixel * 130.0));
     vec3 fine = noiseAndSlope(at * 310.0) * (1.0 - smoothstep(0.3, 1.0, pixel * 310.0));
     return vec3(0.16 * coarse.x + 0.12 * fine.x, 0.12 * coarse.yz + 0.16 * fine.yz);
@@ -103,8 +105,9 @@ export function createBoard(daylight: Daylight) {
     surface: /* glsl */ `
       // Rough from in front of the mast to the tail, up to 5 centimetres from the rail.
       float rough = smoothstep(0.05, 0.056, vInside) * smoothstep(-0.62, -0.61, vOnBoard.z) * (1.0 - smoothstep(1.1, 1.11, vOnBoard.z));
+      float pixel = pixelOnBoard();
       if (rough > 0.0) {
-        vec3 grains = rough * grit(vOnBoard.xz);
+        vec3 grains = rough * grit(vOnBoard.xz, pixel);
         diffuseColor.rgb *= 1.0 - 0.06 * rough - grains.x;
         normal = normalize(normal - grains.y * vRight - grains.z * vBackwards);
         roughnessFactor = mix(roughnessFactor, 0.95, rough);
@@ -120,8 +123,8 @@ export function createBoard(daylight: Daylight) {
     functions: GRIT_GLSL,
     vertex: GRIT_VERTEX,
     surface: /* glsl */ `
-      vec3 grains = grit(vOnBoard.xz);
-      // Grooves that cross in diamonds, 4 centimetres apart.
+      vec3 grains = grit(vOnBoard.xz, pixelOnBoard());
+      // Grooves that cross in diamonds, one every 4 centimetres across the board.
       vec2 across = vec2(vOnBoard.x + 0.6 * vOnBoard.z, vOnBoard.x - 0.6 * vOnBoard.z) / 0.04;
       vec2 fromGroove = abs(fract(across) - 0.5);
       vec2 soft = fwidth(across);

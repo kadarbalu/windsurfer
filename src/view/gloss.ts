@@ -3,7 +3,7 @@ import type { Daylight } from './daylight';
 import { paint } from './glsl';
 import { SKY_GLSL } from './sky';
 
-/** Nothing on the rig mirrors more than this, however flat one looks along it, so that it keeps its own colour. */
+/** No finish mirrors more of its surroundings than this, however flat one looks along it, so that it keeps its own colour. */
 const MOST_MIRRORED = 0.5;
 
 interface Surface {
@@ -17,7 +17,7 @@ interface Surface {
   readonly attributes?: string;
   /** May change `diffuseColor`, `roughnessFactor`, `gloss` and, in the eye's space, `normal`. */
   readonly surface?: string;
-  /** May change `totalEmissiveRadiance`, the light the surface gives off by itself. */
+  /** May change `totalEmissiveRadiance`, the light the surface gives off by itself. A `clear` one gives off none. */
   readonly glow?: string;
   /** How much of its surroundings it mirrors: 0 for none, 1 as smooth plastic does, and more for a thick polish. */
   readonly gloss: number;

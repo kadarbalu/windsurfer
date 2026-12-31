@@ -22,6 +22,8 @@ const PLANING_PITCH = degrees(7);
 const LIFT_SECONDS = 0.45;
 /** Within about this angle of the board's middle the sail is passing from one side to the other. */
 const SAIL_AMIDSHIPS = 0.2;
+/** The sail never hangs quite flat, because a shape without any thickness can't be lit. */
+const LEAST_BELLY = 0.001;
 /** How far the rig banks into the tightest turn. */
 const FULL_BANK = degrees(9);
 const BANK_SECONDS = 0.3;
@@ -95,7 +97,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body, ri
       // Lean the sail and windsurfer against the wind.
       const lean = side * (pull * FULL_LEAN + hanging * lift * PLANING_LEAN);
       swingingSail.rotation.set(0, sailAngle, lean, 'ZYX');
-      cloth.scale.x = sailSide * (0.35 + 0.65 * drive);
+      const belly = sailSide * (0.35 + 0.65 * drive);
+      cloth.scale.x = Math.abs(belly) < LEAST_BELLY ? LEAST_BELLY : belly;
       swingingSail.updateMatrix();
 
       const gybing = stance.move === 'gybe';

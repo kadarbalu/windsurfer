@@ -104,7 +104,7 @@ export function createRigShadow(daylight: Daylight) {
   const lampCamera = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0, REACH * 2);
   lampCamera.layers.set(CASTERS);
   const middle = new THREE.Vector3();
-  // Cover, and depth where it is covered. Both are 0 elsewhere, so that coarser copies average them rightly.
+  // Cover, and depth times cover. Both are 0 elsewhere, so that coarser copies average them rightly.
   const silhouette = new THREE.ShaderMaterial({
     uniforms: { uCover: { value: 1 } },
     side: THREE.DoubleSide,
@@ -171,7 +171,10 @@ export function createRigShadow(daylight: Daylight) {
     fallOn(material: THREE.Material) {
       shadeMaterial(material, RIG_SHADE_GLSL, 'rigShade(vShadedAt)', uniforms);
     },
-    /** Lets the parts of the rig cast the shadow, and catch it from each other. The part that is `underwater` casts none, and the `clear` one only a faint one. */
+    /**
+     * Lets the parts of the rig cast the shadow, and catch it from each other. The part that is
+     * `underwater` casts none. The `clear` one casts a faint one outside the rig, and none on it, where it would hardly show.
+     */
     castBy(rig: THREE.Object3D, { underwater, clear }: { underwater: THREE.Object3D; clear: THREE.Mesh }) {
       const materials = new Set<THREE.Material>();
       rig.traverse((part) => {

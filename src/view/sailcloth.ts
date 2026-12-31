@@ -100,11 +100,12 @@ const creased = (howMuch: number) => /* glsl */ `
 
 /** The sail in its own frame: the mast stands at z = 0 and the boom runs along +z. */
 export function createSail(daylight: Daylight) {
-  const panels = PANELS.map(({ top, colourOn }, i) => ({
-    colourOn,
-    shape: createPanel(PANELS[i - 1]?.top ?? 0, top),
-  }));
-  const cloths = panels.filter(({ colourOn }) => colourOn !== undefined);
+  const panels = PANELS.map((panel, i) => {
+    const bottom = PANELS[i - 1]?.top ?? 0;
+    return { ...panel, bottom, shape: createPanel(bottom, panel.top) };
+  });
+  const cloths = panels.filter(({ clear }) => !clear);
+  const pane = panels.find(({ clear }) => clear)!;
   const shape = mergeGeometries(cloths.map((panel) => panel.shape));
   const colours = new THREE.Float32BufferAttribute(new Float32Array(shape.getAttribute('position').count * 3), 3);
   shape.setAttribute('color', colours);
@@ -127,7 +128,7 @@ export function createSail(daylight: Daylight) {
     color: FILM, side: THREE.DoubleSide, roughness: 0.16, transparent: true, opacity: 0.2, depthWrite: false, forceSinglePass: true,
   });
   finish(film, daylight, { varyings: CREASES_VARYINGS, functions: CREASES_GLSL, vertex: CREASES_VERTEX, surface: creased(0.6), gloss: 0.9, clear: true });
-  const window = new THREE.Mesh(mergeGeometries(panels.filter((panel) => !cloths.includes(panel)).map((panel) => panel.shape)), film);
+  const window = new THREE.Mesh(pane.shape, film);
   // The wake and spray are see-through too, and have to be there first to be seen through it.
   window.renderOrder = 2;
 
@@ -143,13 +144,13 @@ export function createSail(daylight: Daylight) {
   }
 
   // Tape along the back edge of the window, where the film would end unseen.
-  const edge = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => sailPoint(0.175 + (i / 8) * 0.225, 1)));
+  const edge = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => sailPoint(THREE.MathUtils.lerp(pane.bottom, pane.top, i / 8), 1)));
   sail.add(new THREE.Mesh(new THREE.TubeGeometry(edge, 16, 0.009, 5), batten));
 
   const paint = (chosen: SailColours) => {
     let at = 0;
     for (const { colourOn, shape: { attributes } } of cloths) {
-      const { r, g, b } = new THREE.Color(colourOn!(chosen));
+      const { r, g, b } = new THREE.Color(colourOn(chosen));
       for (const end = at + attributes.position!.count; at < end; at++) colours.setXYZ(at, r, g, b);
     }
     colours.needsUpdate = true;
