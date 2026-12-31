@@ -2,7 +2,7 @@
 
 A relaxed 3D browser game about windsurfing around a stylised Mediterranean island.
 
-The spec and the tickets are in this repository's issues, and [CONTEXT.md](CONTEXT.md) defines the words they use.
+The spec and the tickets are in this repository's issues, and [GLOSSARY.md](GLOSSARY.md) defines the words they use.
 
 ## Working on it
 
