@@ -131,6 +131,8 @@ export function createDaylight() {
     uLamp: { value: lamp },
     /** 0 while the lamp changes over between the sun and the moon, 1 when it stands clear of the horizon. */
     uLampShine: { value: 0 },
+    /** How dark shadows are, from 0 to 1. Those of a low sun or moon are faint, as the sky lights them from every side. */
+    uShadowStrength: { value: 0 },
     uStars: { value: 0 },
     uHorizon: { value: tones.horizon },
     uSunnyHorizon: { value: tones.sunnyHorizon },
@@ -170,6 +172,7 @@ export function createDaylight() {
       }
       const shine = byDay ? smooth(sun.y / 0.2) : smooth(-sun.y / 0.12) * smooth(moon.y / 0.15);
       uniforms.uLampShine.value = shine;
+      uniforms.uShadowStrength.value = 0.45 + 0.55 * smooth(lamp.y / 0.3);
       uniforms.uStars.value = stars!;
       daylight.beamStrength = beam! * shine;
       daylight.softStrength = soft!;

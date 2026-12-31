@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
+import { RIG_SHADE_GLSL, SHADED_FOAM, type RigShadow } from './rigShadow';
 
 const POINTS = 70;
 const SPACING = 0.6;
@@ -11,7 +12,7 @@ const FOAM_SECONDS = 9;
 const JUMP = 5;
 
 /** The foam trail the board leaves behind. */
-export function createWake(scene: THREE.Scene, swell: DrawnSwell, daylight: Daylight) {
+export function createWake(scene: THREE.Scene, swell: DrawnSwell, daylight: Daylight, rigShadow: RigShadow) {
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -28,7 +29,7 @@ export function createWake(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayl
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.ShaderMaterial({
-      uniforms: { ...swell.uniforms, ...daylight.uniforms },
+      uniforms: { ...swell.uniforms, ...daylight.uniforms, ...rigShadow.uniforms },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -37,25 +38,28 @@ export function createWake(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayl
         attribute float across;
         varying float vStrength;
         varying float vAcross;
-        varying vec2 vWorld;
+        varying vec3 vWorld;
         ${SWELL_GLSL}
         void main() {
           vStrength = strength;
           vAcross = across;
-          vWorld = position.xz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.0, swellAt(position.xz, 0.0).x, 0.0), 1.0);
+          vWorld = position + vec3(0.0, swellAt(position.xz, 0.0).x, 0.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 uOnWhite;
+        uniform float uLampShine;
         varying float vStrength;
         varying float vAcross;
-        varying vec2 vWorld;
+        varying vec3 vWorld;
+        ${RIG_SHADE_GLSL}
         void main() {
           float edge = (1.0 - smoothstep(0.7, 1.0, abs(vAcross)));
           float rails = 0.35 + 0.65 * smoothstep(0.2, 0.75, abs(vAcross));
-          float bubbles = 0.75 + 0.25 * sin(vWorld.x * 9.0 + sin(vWorld.y * 7.0) * 2.0);
-          gl_FragColor = vec4(vec3(0.93, 0.98, 1.0) * uOnWhite, edge * rails * bubbles * vStrength);
+          float bubbles = 0.75 + 0.25 * sin(vWorld.x * 9.0 + sin(vWorld.z * 7.0) * 2.0);
+          float lit = 1.0 - ${SHADED_FOAM.toFixed(4)} * uLampShine * rigShade(vWorld);
+          gl_FragColor = vec4(vec3(0.93, 0.98, 1.0) * uOnWhite * lit, edge * rails * bubbles * vStrength);
           #include <colorspace_fragment>
         }
       `,

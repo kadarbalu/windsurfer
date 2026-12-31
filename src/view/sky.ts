@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, smooth } from '../angles';
+import { clamp } from '../angles';
 import { island } from '../cruise/island';
 import type { Daylight } from './daylight';
 import type { Richness } from './richness';
@@ -153,8 +153,7 @@ export function createSky(scene: THREE.Scene, daylight: Daylight) {
       beam.position.copy(middle).addScaledVector(daylight.lamp, 1500);
       beam.intensity = daylight.beamStrength;
       soft.intensity = daylight.softStrength;
-      // The shadows of a low sun or moon are faint, as the sky lights them from every side.
-      beam.shadow.intensity = 0.45 + 0.55 * smooth(daylight.lamp.y / 0.3);
+      beam.shadow.intensity = daylight.uniforms.uShadowStrength.value;
       shadowsAge += seconds;
       if (shadowsAge > shadowPause(daylight.lamp.y) * shadowPauses) {
         beam.shadow.needsUpdate = true;

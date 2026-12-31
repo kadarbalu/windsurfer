@@ -26,6 +26,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #37 | MacBook Air M1 (2020) | 2880 × 1416, 282,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #40 | MacBook Air M1 (2020) | 2400 × 1416, 410,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #38 | MacBook Air M1 (2020), test browser | 2880 × 1626, 437,000 to 493,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -168,9 +169,20 @@ So on this graphics card the water costs no more than before. Both versions were
 
 With the limit on, on the computer's own screen, `#fps` in a test browser stayed at 60 with #37 included, and no frame took more than 18 ms once the first five seconds were over. In those one frame took about 167 ms, with the old water as well.
 
+For #38 the rig casts a shadow, from a map of 1024 × 1024 that is drawn again for every frame. It holds only the rig, so drawing it doesn't go through the island. It counts as part of the same frame as the picture, or three.js would send the body's bones to the graphics card twice. Without these two savings the shadow cost about 2.3 ms. Measured on 2026-12-31 on the MacBook Air M1, in a test browser, waiting for the graphics card after every third frame. That gives higher times than the earlier tables, so compare only within this one. The picture was 2880 × 1800. The times are the median of 16 to 19 blocks of 30 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Shallows, lying still | 14.0 ms | 14.6 ms |
+| Open side, sailing | 12.2 ms | 12.7 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60 before and after, and no frame took more than 18 ms once the first five seconds were over.
+
+Slower computers get no simpler shadow. Drawn without a graphics card, a frame took about 10% longer with the shadow, and a map of half the width and height won back only about 3% of a frame. The steps to a plainer picture already make the shadow on the water cheaper, because they draw fewer pixels.
+
 ## On a slower computer
 
-The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
+The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and land shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
 
 | Step | Whole frame off the beach, drawn without a graphics card |
 | --- | --- |

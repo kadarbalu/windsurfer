@@ -11,8 +11,9 @@ import { createLighthouse } from './lighthouse';
 import { inlandOfSouthCoast, put } from './placing';
 import { createPlanting } from './planting';
 import type { Richness } from './richness';
+import type { RigShadow } from './rigShadow';
 import { createRuins } from './ruins';
-import { createPainted } from './shapes';
+import { PAINTED, createPainted } from './shapes';
 import { createTerraces } from './terraces';
 import { createVillage } from './village';
 
@@ -30,7 +31,7 @@ function createBeachedBoats() {
 }
 
 /** Adds the island, drawn from the same description that stops the rig. */
-export function createLand(scene: THREE.Scene) {
+export function createLand(scene: THREE.Scene, rigShadow: RigShadow) {
   const village = createVillage();
   const harbour = createHarbour();
   const terraces = createTerraces();
@@ -44,9 +45,13 @@ export function createLand(scene: THREE.Scene) {
   );
   const buildings = [...village.buildings, ...lighthouse.buildings, ruins.site];
   const planting = createPlanting(buildings, terraces.olives);
+  const ground = createGround();
+  const arch = createArch();
+  // Close to the shore the rig's shadow reaches the beach, the quay and the arch. Boats and dolphins share the painted material.
+  for (const material of [ground.material, arch.material, PAINTED]) rigShadow.fallOn(material);
   scene.add(
-    createGround(),
-    createArch(),
+    ground,
+    arch,
     createPainted(village.walls),
     createPainted(harbour.shapes),
     createPainted(terraces.shapes),

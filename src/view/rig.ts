@@ -4,6 +4,7 @@ import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Body } from './body';
 import type { Daylight } from './daylight';
+import type { RigShadow } from './rigShadow';
 import { PANELS, SAILS, type SailColours } from './sails';
 import { MAST_HEIGHT, boomAt, createSpars, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
@@ -96,7 +97,7 @@ function createBoard() {
   fin.position.set(0, -0.15, 1.02);
   fin.rotation.x = Math.PI;
   board.add(fin);
-  return board;
+  return { board, fin };
 }
 
 const SAIL_FOOT = 0.42;
@@ -181,14 +182,17 @@ function createSail(daylight: Daylight) {
 }
 
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
-export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body) {
-  const rig = new THREE.Group();
+export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body, rigShadow: RigShadow) {
+  // A scene within the scene, so that its shadow can be drawn without going through the whole island.
+  const rig = new THREE.Scene();
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
   const { sail: cloth, paint } = createSail(daylight);
   swingingSail.add(cloth, createSpars());
   const windsurfer = createWindsurfer(body);
-  rig.add(createBoard(), swingingSail, windsurfer.figure);
+  const { board, fin } = createBoard();
+  rig.add(board, swingingSail, windsurfer.figure);
+  rigShadow.castBy(rig, fin);
   scene.add(rig);
 
   const chooseSail = (sail: SailColours) => {
@@ -210,6 +214,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body) {
   return {
     /** Gives the sail other colours, and the windsurfer clothes to match. */
     chooseSail,
+    /** What the rig's shadow is drawn from. */
+    figure: rig,
     update(state: CruiseState, stance: Stance, seconds: number) {
       time += seconds;
       lift += (Number(state.planing) - lift) * easing(seconds, LIFT_SECONDS);
