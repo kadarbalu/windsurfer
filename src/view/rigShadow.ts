@@ -18,6 +18,8 @@ const EDGE_WIDENS = 0.025;
 /** The shadow of a low sun or moon fades out between these distances behind the rig, in metres. */
 const FADES_FROM = 18;
 const GONE_AT = 45;
+/** How much of the light the sail's clear window keeps back. Its cloth lets hardly any straight through. */
+const FILM_COVER = 0.2;
 /** How far in front of a surface the rig's shadow on itself is looked up, in metres, so that nothing shades itself. */
 const CLEAR_OF_SURFACE = 0.02;
 const CLEAR_TOWARDS_LAMP = 0.012;
@@ -59,10 +61,10 @@ export const RIG_SHADE_GLSL = /* glsl */ `
 const OWN_SHADE_GLSL = /* glsl */ `
   uniform mat4 uRigShadowPlace;
   uniform float uShadowStrength;
-  uniform vec3 uLamp;
+  uniform vec3 uShadowLamp;
   uniform sampler2DShadow uRigDepth;
   float ownShade(vec3 world, vec3 normal) {
-    world += normal * ${float(CLEAR_OF_SURFACE)} + uLamp * ${float(CLEAR_TOWARDS_LAMP)};
+    world += normal * ${float(CLEAR_OF_SURFACE)} + uShadowLamp * ${float(CLEAR_TOWARDS_LAMP)};
     vec3 at = (uRigShadowPlace * vec4(world, 1.0)).xyz;
     float light = 0.0;
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
@@ -97,13 +99,14 @@ export function createRigShadow(daylight: Daylight) {
     uShadowStrength: daylight.uniforms.uShadowStrength,
     uRigCover: { value: map.texture },
   };
-  const ownUniforms = { ...uniforms, uLamp: daylight.uniforms.uLamp, uRigDepth: { value: depth } };
+  const ownUniforms = { ...uniforms, uShadowLamp: daylight.uniforms.uLamp, uRigDepth: { value: depth } };
 
   const lampCamera = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0, REACH * 2);
   lampCamera.layers.set(CASTERS);
   const middle = new THREE.Vector3();
   // Cover, and depth where it is covered. Both are 0 elsewhere, so that coarser copies average them rightly.
   const silhouette = new THREE.ShaderMaterial({
+    uniforms: { uCover: { value: 1 } },
     side: THREE.DoubleSide,
     blending: THREE.NoBlending,
     vertexShader: /* glsl */ `
@@ -117,15 +120,22 @@ export function createRigShadow(daylight: Daylight) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uCover;
       void main() {
-        gl_FragColor = vec4(1.0, gl_FragCoord.z, 0.0, 1.0);
+        gl_FragColor = vec4(uCover, uCover * gl_FragCoord.z, 0.0, 1.0);
       }
     `,
   });
+  // Drawn first and without depth, so that whatever else is in the light's way replaces it.
+  const clearSilhouette = silhouette.clone();
+  clearSilhouette.uniforms.uCover!.value = FILM_COVER;
+  clearSilhouette.depthWrite = false;
+  clearSilhouette.allowOverride = false;
 
   /** Lets `shade` take away from the direct light on a material. */
   function shadeMaterial(material: THREE.Material, glsl: string, shade: string, needed: typeof uniforms) {
     const { onBeforeCompile } = material;
+    const key = material.customProgramCacheKey();
     material.onBeforeCompile = (shader, renderer) => {
       onBeforeCompile.call(material, shader, renderer);
       Object.assign(shader.uniforms, needed);
@@ -151,7 +161,7 @@ export function createRigShadow(daylight: Daylight) {
         );
     };
     // Otherwise materials that were changed differently before would share one shader.
-    material.customProgramCacheKey = () => `${shade} ${onBeforeCompile}`;
+    material.customProgramCacheKey = () => `${shade} ${key}`;
   }
 
   return {
@@ -161,14 +171,18 @@ export function createRigShadow(daylight: Daylight) {
     fallOn(material: THREE.Material) {
       shadeMaterial(material, RIG_SHADE_GLSL, 'rigShade(vShadedAt)', uniforms);
     },
-    /** Lets the parts of the rig cast the shadow, and catch it from each other. The part that is `underwater` casts none. */
-    castBy(rig: THREE.Object3D, underwater: THREE.Object3D) {
+    /** Lets the parts of the rig cast the shadow, and catch it from each other. The part that is `underwater` casts none, and the `clear` one only a faint one. */
+    castBy(rig: THREE.Object3D, { underwater, clear }: { underwater: THREE.Object3D; clear: THREE.Mesh }) {
       const materials = new Set<THREE.Material>();
       rig.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return;
-        if (part !== underwater) part.layers.enable(CASTERS);
+        if (part !== underwater && part !== clear) part.layers.enable(CASTERS);
         materials.add(part.material);
       });
+      const faint = new THREE.Mesh(clear.geometry, clearSilhouette);
+      faint.layers.set(CASTERS);
+      faint.renderOrder = -1;
+      clear.add(faint);
       const shade = 'ownShade(vShadedAt, inverseTransformDirection(normal, viewMatrix))';
       for (const material of materials) shadeMaterial(material, OWN_SHADE_GLSL, shade, ownUniforms);
     },

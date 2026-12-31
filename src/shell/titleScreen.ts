@@ -1,5 +1,5 @@
 import { clamp } from '../angles';
-import { PANELS, type SailColours } from '../view/sails';
+import { FILM, PANELS, type SailColours } from '../view/sails';
 import { press } from './keys';
 
 const FADE_SECONDS = 0.7;
@@ -10,7 +10,7 @@ const NO_3D =
 function drawSail(sail: SailColours) {
   let bottom = 0;
   const stripes = PANELS.map(({ top, colourOn }) => {
-    const stripe = `<rect y="${100 - top * 100}" width="50" height="${(top - bottom) * 100 + 0.5}" fill="#${colourOn(sail).toString(16).padStart(6, '0')}" />`;
+    const stripe = `<rect y="${100 - top * 100}" width="50" height="${(top - bottom) * 100 + 0.5}" fill="#${(colourOn?.(sail) ?? FILM).toString(16).padStart(6, '0')}" />`;
     bottom = top;
     return stripe;
   });

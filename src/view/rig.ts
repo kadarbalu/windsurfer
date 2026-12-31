@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { clamp, degrees, easing, smooth, wrapAngle } from '../angles';
 import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
+import { createBoard } from './board';
 import type { Body } from './body';
 import type { Daylight } from './daylight';
 import type { RigShadow } from './rigShadow';
-import { PANELS, SAILS, type SailColours } from './sails';
-import { MAST_HEIGHT, boomAt, createSpars, mastAt } from './spars';
+import { createSail } from './sailcloth';
+import { SAILS, type SailColours } from './sails';
+import { boomAt, createSpars, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
 
 const FLOAT_HEIGHT = 0.05;
@@ -24,175 +26,18 @@ const SAIL_AMIDSHIPS = 0.2;
 const FULL_BANK = degrees(9);
 const BANK_SECONDS = 0.3;
 
-/** Paints each corner of a shape by where it is. */
-function paintBy(shape: THREE.BufferGeometry, colourAt: (x: number, y: number, z: number) => THREE.Color) {
-  const points = shape.getAttribute('position');
-  const colours = new Float32Array(points.count * 3);
-  for (let i = 0; i < points.count; i++) {
-    colourAt(points.getX(i), points.getY(i), points.getZ(i)).toArray(colours, i * 3);
-  }
-  shape.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-}
-
-const BOARD_LENGTH = 2.55;
-const NOSE = -1.35;
-
-/** Half the board's width at a distance from the nose, where 0 is the nose and 1 the tail. */
-const halfWidth = (t: number) => 0.35 * Math.min(1, (t / 0.42) ** 0.55) * (1 - 0.42 * Math.max(0, (t - 0.5) / 0.5) ** 2);
-
-function createBoard() {
-  const lengthwise = 48;
-  const around = 24;
-  const positions: number[] = [];
-  const indices: number[] = [];
-  for (let i = 0; i <= lengthwise; i++) {
-    const t = i / lengthwise;
-    const width = Math.max(halfWidth(t), 0.002);
-    const thickness = 0.055 * Math.min(1, (t / 0.2) ** 0.5) * (i === lengthwise ? 0.75 : 1) + 0.002;
-    const lift = 0.2 * Math.max(0, 1 - t / 0.45) ** 2;
-    for (let j = 0; j <= around; j++) {
-      const angle = (j / around) * Math.PI * 2;
-      // A soft-edged rectangle: flat deck and bottom, rounded rails.
-      const square = (n: number) => Math.sign(n) * Math.abs(n) ** 0.45;
-      positions.push(square(Math.cos(angle)) * width, square(Math.sin(angle)) * thickness + 0.045 + lift, NOSE + t * BOARD_LENGTH);
-      if (i < lengthwise && j < around) {
-        const at = i * (around + 1) + j;
-        indices.push(at, at + 1, at + around + 1, at + 1, at + around + 2, at + around + 1);
-      }
-    }
-  }
-  // Close the tail.
-  const tail = lengthwise * (around + 1);
-  for (let j = 1; j < around - 1; j++) indices.push(tail, tail + j, tail + j + 1);
-  const hull = new THREE.BufferGeometry();
-  hull.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  hull.setIndex(indices);
-  hull.computeVertexNormals();
-  const cream = new THREE.Color(0xfff4de);
-  const coral = new THREE.Color(0xf2583e);
-  const teal = new THREE.Color(0x14708a);
-  paintBy(hull, (_x, _y, z) => {
-    const t = (z - NOSE) / BOARD_LENGTH;
-    return t < 0.2 ? coral : t > 0.24 && t < 0.28 ? teal : cream;
-  });
-  const board = new THREE.Group();
-  board.add(new THREE.Mesh(hull, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide })));
-
-  const grip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.012, 1.05),
-    new THREE.MeshStandardMaterial({ color: 0xcfe0dc, roughness: 1 }),
-  );
-  grip.position.set(0, 0.103, 0.42);
-  board.add(grip);
-  const strap = new THREE.TorusGeometry(0.085, 0.017, 8, 14, Math.PI);
-  const strapMaterial = new THREE.MeshStandardMaterial({ color: 0x1d3550, roughness: 0.9 });
-  for (const [x, z] of [[-0.17, 0.3], [0.17, 0.3], [-0.14, 0.8], [0.14, 0.8]] as const) {
-    const footStrap = new THREE.Mesh(strap, strapMaterial);
-    footStrap.position.set(x, 0.1, z);
-    footStrap.rotation.y = Math.PI / 2;
-    board.add(footStrap);
-  }
-  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 4), strapMaterial);
-  fin.scale.x = 0.15;
-  fin.position.set(0, -0.15, 1.02);
-  fin.rotation.x = Math.PI;
-  board.add(fin);
-  return { board, fin };
-}
-
-const SAIL_FOOT = 0.42;
-
-/** How far back the sail reaches at a height, where 0 is its foot and 1 its head. */
-const sailWidth = (up: number) => 0.34 + 1.62 * Math.sin(Math.PI * (0.27 + up * 0.7)) ** 0.8 * (1 - up * 0.34);
-/** How far the cloth curves away from the wind. */
-const sailBelly = (up: number, back: number) =>
-  0.26 * Math.sin(Math.PI * back ** 0.7) * Math.sin(Math.PI * (0.14 + up * 0.8));
-/** A point on the cloth. Lines of equal `level` are the seams, which sweep up towards the back edge. */
-const sailPoint = (level: number, back: number) => {
-  const up = level + 0.09 * back * Math.sin(Math.PI * level);
-  return new THREE.Vector3(
-    sailBelly(up, back),
-    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - 0.16 * back * (1 - up),
-    back * sailWidth(up),
-  );
-};
-
-/** The sail in its own frame: the mast stands at z = 0 and the boom runs along +z. */
-function createSail(daylight: Daylight) {
-  const rows = 40;
-  const columns = 20;
-  const positions: number[] = [];
-  const indices: number[] = [];
-  /** How many corners each panel has, from the foot up. */
-  const corners: number[] = [];
-  let bottom = 0;
-  // The panels' levels fall on rows, so seams are clean.
-  for (const { top } of PANELS) {
-    // Panels don't share corners, so their colours meet in a clean seam.
-    const first = positions.length / 3;
-    const firstRow = Math.round(bottom * rows);
-    const panelRows = Math.round(top * rows) - firstRow;
-    for (let row = 0; row <= panelRows; row++) {
-      for (let column = 0; column <= columns; column++) {
-        positions.push(...sailPoint((firstRow + row) / rows, column / columns).toArray());
-        if (row < panelRows && column < columns) {
-          const at = first + row * (columns + 1) + column;
-          indices.push(at, at + 1, at + columns + 1, at + 1, at + columns + 2, at + columns + 1);
-        }
-      }
-    }
-    corners.push(positions.length / 3 - first);
-    bottom = top;
-  }
-  const shape = new THREE.BufferGeometry();
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  const colours = new THREE.Float32BufferAttribute(new Float32Array(positions.length), 3);
-  shape.setAttribute('color', colours);
-  shape.setIndex(indices);
-  shape.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
-  // Thin cloth glows with the light that comes through it.
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uOnWhite = daylight.uniforms.uOnWhite;
-    shader.fragmentShader = `uniform vec3 uOnWhite;\n${shader.fragmentShader}`.replace(
-      '#include <emissivemap_fragment>',
-      'totalEmissiveRadiance += diffuseColor.rgb * uOnWhite * 0.34;',
-    );
-  };
-  const sail = new THREE.Group();
-  sail.add(new THREE.Mesh(shape, material));
-
-  const batten = new THREE.MeshStandardMaterial({ color: 0x24384a, roughness: 0.6 });
-  for (const level of [0.175, 0.4, 0.5, 0.65, 0.78, 0.9]) {
-    const curve = new THREE.CatmullRomCurve3(
-      Array.from({ length: 9 }, (_, i) => sailPoint(level, i / 8)),
-    );
-    sail.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.011, 5), batten));
-  }
-
-  const paint = (chosen: SailColours) => {
-    let at = 0;
-    PANELS.forEach(({ colourOn }, i) => {
-      const { r, g, b } = new THREE.Color(colourOn(chosen));
-      for (const end = at + corners[i]!; at < end; at++) colours.setXYZ(at, r, g, b);
-    });
-    colours.needsUpdate = true;
-  };
-  return { sail, paint };
-}
-
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
 export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body, rigShadow: RigShadow) {
   // A scene within the scene, so that its shadow can be drawn without going through the whole island.
   const rig = new THREE.Scene();
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
-  const { sail: cloth, paint } = createSail(daylight);
+  const { sail: cloth, window: film, paint } = createSail(daylight);
   swingingSail.add(cloth, createSpars());
   const windsurfer = createWindsurfer(body);
-  const { board, fin } = createBoard();
+  const { board, fin } = createBoard(daylight);
   rig.add(board, swingingSail, windsurfer.figure);
-  rigShadow.castBy(rig, fin);
+  rigShadow.castBy(rig, { underwater: fin, clear: film });
   scene.add(rig);
 
   const chooseSail = (sail: SailColours) => {
