@@ -24,6 +24,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-28 | #27, with #14 | MacBook Air M1 (2020) | not noted | 60 | not noted |
 | 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #37 | MacBook Air M1 (2020) | 2880 × 1416, 282,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -145,6 +146,15 @@ For #35 the sail swings over the nose in a gybe, which again adds only script ti
 | Slowest frame | 28 ms | 28 ms |
 
 With the limit on, on the computer's own screen, the rate stayed at 60 while gybing, and no frame took more than 18 ms.
+
+For #37 the windsurfer has a downloaded body with a skeleton. The figure takes 10 draw calls, and the picture has about 4,000 triangles more. The page grew from 687 kB to 1,271 kB, or from 187 kB to 522 kB as it is sent compressed. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and turning back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, in turns, with about 840 frames a run.
+
+| What | Before | After |
+| --- | --- | --- |
+| Average time for a whole frame | 11.9 and 12.2 ms | 12.1 and 12.0 ms |
+| Slowest frame | 31 ms | 31 and 32 ms |
+
+So the new body costs less than the difference from one run to the next, and leaves about 4.6 of the 16.7 ms. With the limit on, in Chrome on the computer's own screen, the rate stayed at 60, and no frame took more than 18 ms.
 
 ## On a slower computer
 

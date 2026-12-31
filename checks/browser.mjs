@@ -14,6 +14,8 @@ try {
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  const fetched = [];
+  page.on('request', (request) => fetched.push(request.url()));
   // Listen in on whatever the page sends to the speakers.
   await page.addInitScript(() => {
     window.ears = [];
@@ -150,7 +152,8 @@ try {
   assert.ok(gliding > atRest * 2, `speed is louder than lying still (${gliding} against ${atRest})`);
   assert.ok(planing > gliding * 1.3, `planing is louder than gliding just as fast (${planing} against ${gliding})`);
   await shoot('planing');
-  assert.equal(await hints.count(), 0, 'the controls are gone after a while');
+  // They go by the cruise's own time, which passes slowly here, and planing may begin before it is up.
+  await hints.waitFor({ state: 'detached', timeout: 120_000 });
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });
   await page.keyboard.up('ArrowDown');
@@ -175,6 +178,8 @@ try {
   // The clothes alone make about 700.
   assert.ok(sailPixels > 4000, `the chosen sail is in the picture (${sailPixels} pixels)`);
   assert.deepEqual(problems, [], 'the page runs without errors');
+  const elsewhere = fetched.filter((url) => !/^(data|blob):/.test(url) && url !== `file://${pagePath}`);
+  assert.deepEqual(elsewhere, [], 'the page is complete in itself and calls no servers');
   await page.close();
 
   const pageWithout3D = await browser.newPage({ viewport: { width: 960, height: 540 } });

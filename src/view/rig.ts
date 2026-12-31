@@ -2,19 +2,14 @@ import * as THREE from 'three';
 import { clamp, degrees, easing, smooth, wrapAngle } from '../angles';
 import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
+import type { Body } from './body';
 import type { Daylight } from './daylight';
-import { Limb } from './limb';
 import { PANELS, SAILS, type SailColours } from './sails';
+import { MAST_HEIGHT, boomAt, createSpars, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
 
-const DECK_HEIGHT = 0.12;
 const FLOAT_HEIGHT = 0.05;
-const MAST_FOOT = new THREE.Vector3(0, DECK_HEIGHT, -0.15);
-const MAST_HEIGHT = 4.5;
-const BOOM_HEIGHT = 1.35;
-const BOOM_LENGTH = 2.2;
-/** Where a hand takes hold of the mast in a tack or gybe, below the boom and measured from the mast's foot. */
-const MAST_HOLD_HEIGHT = 1.2;
+const MAST_FOOT = new THREE.Vector3(0, 0.12, -0.15);
 const FULL_LEAN = degrees(11);
 /** How much further the sail leans while planing. */
 const PLANING_LEAN = degrees(5);
@@ -185,32 +180,14 @@ function createSail(daylight: Daylight) {
   return { sail, paint };
 }
 
-/** Two curved arms around the sail, joined at the mast and at the back. */
-function createBoom(material: THREE.Material) {
-  const boom = new THREE.Group();
-  for (const side of [-1, 1]) {
-    const arm = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.03, BOOM_HEIGHT, -0.04),
-      new THREE.Vector3(side * 0.2, BOOM_HEIGHT, 0.4),
-      new THREE.Vector3(side * 0.25, BOOM_HEIGHT, 1),
-      new THREE.Vector3(side * 0.03, BOOM_HEIGHT, BOOM_LENGTH),
-    ]);
-    boom.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, 0.018, 8), material));
-  }
-  return boom;
-}
-
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
-export function createRig(scene: THREE.Scene, daylight: Daylight) {
+export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body) {
   const rig = new THREE.Group();
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
   const { sail: cloth, paint } = createSail(daylight);
-  const carbon = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
-  const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const mast = new Limb(0.035, 0.018, carbon).stretch(at(0, 0, 0), at(0, MAST_HEIGHT + 0.04, 0));
-  swingingSail.add(cloth, mast, createBoom(carbon));
-  const windsurfer = createWindsurfer();
+  swingingSail.add(cloth, createSpars());
+  const windsurfer = createWindsurfer(body);
   rig.add(createBoard(), swingingSail, windsurfer.figure);
   scene.add(rig);
 
@@ -277,9 +254,9 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
       const inwards = Math.max(1 - state.sailIn, square + (1 - square) * leaving);
       hands.forEach((hand, i) => {
         const alongBoom = 0.5 - 0.2 * inwards + i * (0.42 - 0.12 * inwards);
-        hand.set(-side * 0.22, BOOM_HEIGHT, alongBoom).applyMatrix4(swingingSail.matrix);
+        boomAt(hand, -side, alongBoom).applyMatrix4(swingingSail.matrix);
       });
-      mastHolds.forEach((hold, i) => hold.set(0, MAST_HOLD_HEIGHT - i * 0.12, 0).applyMatrix4(swingingSail.matrix));
+      mastHolds.forEach((hold, i) => mastAt(hold, i).applyMatrix4(swingingSail.matrix));
       windward.set(-Math.cos(sailAngle) * side, 0, Math.sin(sailAngle) * side);
       if (gybing) {
         // The sail swings away over the nose, and they stay behind the mast with the wind at their back.
