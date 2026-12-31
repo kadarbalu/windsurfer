@@ -24,7 +24,7 @@ export const NOISE_GLSL = /* glsl */ `
   }
 `;
 
-/** `noiseAndSlope` gives the same value as `noise`, then how steeply it rises along x and y. Needs `NOISE_GLSL`. */
+/** `noiseAndSlope` gives the same value as `noise`, then how steeply it rises along x and y. It costs more, so `noise` stays. Needs `NOISE_GLSL`. */
 export const NOISE_SLOPE_GLSL = /* glsl */ `
   vec3 noiseAndSlope(vec2 p) {
     vec2 cell = floor(p);
