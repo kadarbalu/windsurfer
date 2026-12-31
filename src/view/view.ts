@@ -9,6 +9,7 @@ import { createDrawnSwell } from './drawnSwell';
 import { createLand } from './land';
 import { RICHNESS, type Richness } from './richness';
 import { createRig } from './rig';
+import { createRigShadow } from './rigShadow';
 import { createSailboats } from './sailboats';
 import { createSea } from './sea';
 import { createSeagulls } from './seagulls';
@@ -22,17 +23,20 @@ import { createWaterChart } from './waterChart';
 export function createView(canvas: HTMLCanvasElement, body: Body) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
+  // The rig's shadow is drawn apart, and its triangles count too.
+  renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   const chase = createChaseCamera();
   const title = createTitleCamera();
   const daylight = createDaylight();
   const sky = createSky(scene, daylight);
+  const rigShadow = createRigShadow(daylight);
   const swell = createDrawnSwell(createWaterChart());
-  const sea = createSea(scene, swell, daylight);
-  const land = createLand(scene);
-  const wake = createWake(scene, swell, daylight);
+  const sea = createSea(scene, swell, daylight, rigShadow);
+  const land = createLand(scene, rigShadow);
+  const wake = createWake(scene, swell, daylight, rigShadow);
   const changingSides = createChangingSides();
-  const rig = createRig(scene, daylight, body);
+  const rig = createRig(scene, daylight, body, rigShadow);
   const spray = createSpray(scene, daylight);
   const sailboats = createSailboats(scene);
   const seagulls = createSeagulls(scene);
@@ -84,6 +88,8 @@ export function createView(canvas: HTMLCanvasElement, body: Body) {
       chase.update(state, seconds, looking);
       title.update(chase.camera, state, seconds);
       sky.update(chase.camera.position, seconds);
+      renderer.info.reset();
+      rigShadow.draw(renderer, rig.drawn);
       renderer.render(scene, chase.camera);
     },
   };
