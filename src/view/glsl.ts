@@ -23,3 +23,19 @@ export const NOISE_GLSL = /* glsl */ `
       f.y);
   }
 `;
+
+/** `noiseAndSlope` gives the same value as `noise`, then how steeply it rises along x and y. Needs `NOISE_GLSL`. */
+export const NOISE_SLOPE_GLSL = /* glsl */ `
+  vec3 noiseAndSlope(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    vec2 eased = f * f * (3.0 - 2.0 * f);
+    float a = hash(cell);
+    float b = hash(cell + vec2(1.0, 0.0));
+    float c = hash(cell + vec2(0.0, 1.0));
+    float d = hash(cell + vec2(1.0, 1.0));
+    float twist = a - b - c + d;
+    vec2 slope = 6.0 * f * (1.0 - f) * (vec2(b - a, c - a) + twist * eased.yx);
+    return vec3(a + (b - a) * eased.x + (c - a) * eased.y + twist * eased.x * eased.y, slope);
+  }
+`;
