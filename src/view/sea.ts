@@ -16,7 +16,10 @@ const FINE_REACH = 3;
  * It keeps the sparkle from shrinking to points.
  */
 const LEAST_SPREAD = 0.0025;
-/** The same for ripples 1 high and 1 long that are too small to draw. It is what their noise comes to on average. */
+/**
+ * The same for ripples 1 high and 1 long that are too small to draw. It is what their noise comes to on average over
+ * both directions, for rows about twice as wide as they are long.
+ */
 const SPREAD_OF_RIPPLES = 0.1;
 /** How strongly the water sparkles, and the brightest it gets, as a share of the sun's or moon's own glint. */
 const SPARKLE = 1.6;
@@ -103,19 +106,20 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
         }
 
         // Gives the height of the ripples of one size, whose rows run across 'along'. Adds how steeply they rise to the
-        // east and the south, and how far they spread the sparkle where they are too small to draw. 'stretch' is how
-        // many there are in a metre along and across, and 'pixel' how many metres of water a pixel covers.
+        // east and the south, and how far they spread the sparkle where they are too small to draw. 'perMetre' is how
+        // many there are in a metre along and across, and 'pixel' how many metres of water a pixel covers. 'strength'
+        // makes them steeper but leaves the height given back alone, because that only colours the water.
         float addRipples(inout vec2 slope, inout float spread, vec2 along,
-            vec2 stretch, vec2 drift, float height, float strength, float pixel) {
+            vec2 perMetre, vec2 drift, float height, float strength, float pixel) {
           vec2 across = vec2(-along.y, along.x);
           // Ripples smaller than a pixel would shimmer.
-          float shown = 1.0 - smoothstep(0.25, 1.0, pixel * stretch.x);
-          float steepness = height * strength * stretch.x;
+          float shown = 1.0 - smoothstep(0.25, 1.0, pixel * perMetre.x);
+          float steepness = height * strength * perMetre.x;
           spread += ${SPREAD_OF_RIPPLES.toFixed(4)} * steepness * steepness * (1.0 - shown * shown);
           // On average the noise is a half. Most of the sea is far off, so leaving it out there saves a lot.
           if (shown == 0.0) return height * 0.5;
-          vec3 ripple = noiseAndSlope(vec2(dot(vWorld.xz, along), dot(vWorld.xz, across)) * stretch - drift);
-          vec2 rise = height * strength * shown * ripple.yz * stretch;
+          vec3 ripple = noiseAndSlope(vec2(dot(vWorld.xz, along), dot(vWorld.xz, across)) * perMetre - drift);
+          vec2 rise = height * strength * shown * ripple.yz * perMetre;
           slope += rise.x * along + rise.y * across;
           return height * mix(0.5, ripple.x, shown);
         }
@@ -130,7 +134,7 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
           float up = max(between.y, 0.05);
           vec2 miss = slope + between.xz / up;
           float facets = exp(-dot(miss, miss) / (2.0 * spread)) / (6.2832 * spread);
-          float mirrored = 0.02 + 0.98 * pow(1.0 - max(dot(between, view), 0.0), 5.0);
+          float mirrored = 0.02 + 0.98 * pow(1.0 - clamp(dot(between, view), 0.0, 1.0), 5.0);
           float light = facets * mirrored / (4.0 * pow(up, 4.0) * max(view.y, 0.35));
           return ${BRIGHTEST_SPARKLE.toFixed(4)} * (1.0 - exp(-light * ${SPARKLE.toFixed(4)}));
         }
@@ -141,6 +145,7 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
           vec3 view = toCamera / distance;
 
           float pixel = max(length(dFdx(vWorld.xz)), length(dFdy(vWorld.xz)));
+          // The larger ripples also grow flatter with distance, so the sea far away looks calm.
           float detail = uRoughness / (1.0 + distance * 0.012);
           vec2 slope = vec2(0.0);
           float spread = ${LEAST_SPREAD.toFixed(4)};
@@ -148,8 +153,8 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
           h += addRipples(slope, spread, uDownwind, vec2(0.62, 0.30), vec2(uTime * 0.90, 4.0), 0.26, detail, pixel);
           h += addRipples(slope, spread, uDownwind, vec2(1.70, 0.90), vec2(uTime * 1.70, 9.0), 0.11, detail, pixel);
           // The finest ones only tilt the surface, so the water keeps its colours. They answer most to gusts, but hardly
-          // show where the swell is small, because the land keeps the wind off there too. Each size runs a little aside,
-          // or their rows would line up.
+          // show where the swell is small, so the sheltered side stays calm. Each size runs a little aside, or their
+          // rows would line up.
           float fine = mix(0.3, uRoughness * uRoughness, waterAt(vWorld.xz).y);
           addRipples(slope, spread, turned(uDownwind, -0.34), vec2(4.5, 2.4), vec2(uTime * 3.1, 2.0), 0.034, fine, pixel);
           addRipples(slope, spread, turned(uDownwind, 0.42), vec2(11.5, 6.7), vec2(uTime * 5.2, 7.0), 0.011, fine, pixel);
@@ -157,7 +162,7 @@ export function createSea(scene: THREE.Scene, swell: DrawnSwell, daylight: Dayli
           slope += swell.yz;
           vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
-          float facing = max(dot(normal, view), 0.0);
+          float facing = clamp(dot(normal, view), 0.0, 1.0);
           float fresnel = 0.03 + 0.80 * pow(1.0 - facing, 5.0);
           vec3 reflected = reflect(-view, normal);
           reflected.y = abs(reflected.y);
