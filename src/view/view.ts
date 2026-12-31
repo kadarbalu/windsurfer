@@ -16,9 +16,6 @@ import { createTitleCamera } from './titleCamera';
 import { createWake } from './wake';
 import { createWaterChart } from './waterChart';
 
-/** Pixels drawn per screen pixel at most. More costs a lot on laptops and is hard to see. */
-const SHARPEST = 1.5;
-
 /** Draws the cruise, at first as a slow view behind the title. It only ever reads the state it is given. */
 export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -39,16 +36,16 @@ export function createView(canvas: HTMLCanvasElement) {
   const dolphins = createDolphins(scene, daylight);
 
   let size = { width: 1, height: 1, pixelRatio: 1 };
-  let { sharpness } = RICHNESS[0]!;
+  let { sharpest, sharpness } = RICHNESS[0]!;
   const fit = () => {
-    renderer.setPixelRatio(Math.min(size.pixelRatio, SHARPEST) * sharpness);
+    renderer.setPixelRatio(Math.min(size.pixelRatio, sharpest) * sharpness);
     renderer.setSize(size.width, size.height, false);
   };
 
   return {
     look: chase.look,
     setRichness(richness: Richness) {
-      ({ sharpness } = richness);
+      ({ sharpest, sharpness } = richness);
       land.setRichness(richness);
       sky.setRichness(richness);
       fit();

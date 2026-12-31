@@ -6,6 +6,14 @@ The aim is 60 frames per second, and at least 30 on an ordinary laptop about fiv
 
 Open the page with `#fps` at the end of its address and sail along the beach. Every five seconds the corner shows the average frame rate, the slowest frame, the picture's size and the triangles drawn.
 
+The screen's own limit hides how much room is left. To see it, quit Chrome and start it without that limit, on the computer's own screen and with nothing else running:
+
+```
+open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
+```
+
+`#fps` then shows how many frames the computer can really draw. 1000 divided by that is the time for a frame in milliseconds, and 60 frames per second allow 16.7. A timer on the graphics card itself is no use here: with time to spare the card slows itself down, so it shows much the same figure for a light picture as for a heavy one.
+
 ## Frame rates
 
 | Date | Ticket | Computer | Picture | Average | Slowest frame |
@@ -14,6 +22,7 @@ Open the page with `#fps` at the end of its address and sail along the beach. Ev
 | 2026-12-27 | #10 | MacBook Air M1 (2020) | not noted | 60 | 18 ms |
 | 2026-12-27 | #12 | MacBook Air M1 (2020) | 1359 × 922, 535,000 triangles | 60 | 18 ms |
 | 2026-12-28 | #27, with #14 | MacBook Air M1 (2020) | not noted | 60 | not noted |
+| 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -73,8 +82,6 @@ For #12 the sea has seagulls, dolphins and sailboats at anchor. Measured in the 
 
 The time for a whole frame varies by more than this difference from one run to the next.
 
-The picture has at most 1.5 pixels for each point of the page in each direction, and the land's shadows are not drawn for every frame.
-
 For #14 the plants are drawn in squares of 150 metres instead of strips across the whole island, so fewer of them need all their faces. A square is drawn with fewer faces only when all its plants are more than 130 metres away. Measured all round the island in late afternoon light, before and after, in the same test browser. Sunset and night cost the same within 1%.
 
 | Where | Triangles before | Triangles after | Draw calls before | Draw calls after | Whole frame after, drawn without a graphics card |
@@ -93,6 +100,33 @@ These figures show which places are heaviest. Only a real computer shows the fra
 
 For #27 the windsurfer has a cap, a face and one smooth body. The figure has 18,000 triangles where it had 12,000, about 1% of the whole picture, and takes 85 draw calls where it took 98.
 
+For #33 the picture has at most 2 pixels for each point of the page in each direction, up from 1.5. Measured on 2026-12-31 on the MacBook Air M1, on its own screen without the frame rate limit. The rig lay still 60 metres or more off each place, in late afternoon light. The times are averages for a whole frame.
+
+With a picture that fills the screen, 2160 × 1350 before and 2880 × 1800 after:
+
+| Where | Before | After | Left of 16.7 ms |
+| --- | --- | --- | --- |
+| Beach | 8.3 ms | 13.2 ms | 3.5 ms |
+| Sea arch | 7.9 ms | 12.3 ms | 4.4 ms |
+| Pine cove | 7.8 ms | 12.2 ms | 4.5 ms |
+
+In full screen with Chrome's toolbar, 2160 × 1218 before and 2880 × 1624 after:
+
+| Where | Before | After | Left of 16.7 ms |
+| --- | --- | --- | --- |
+| Beach | 8.1 ms | 12.7 ms | 4.0 ms |
+| Sea arch | 7.7 ms | 11.9 ms | 4.8 ms |
+| Pine cove | 7.6 ms | 11.7 ms | 5.0 ms |
+| Lighthouse | 7.5 ms | 11.7 ms | 5.0 ms |
+| Village | 7.2 ms | 11.4 ms | 5.3 ms |
+| West cove | 7.3 ms | 11.4 ms | 5.3 ms |
+| Olive terraces | 7.1 ms | 11.0 ms | 5.7 ms |
+| Ruins | 7.0 ms | 11.0 ms | 5.7 ms |
+| Limestone cliffs | 6.7 ms | 10.6 ms | 6.1 ms |
+| Islets | 6.1 ms | 9.9 ms | 6.8 ms |
+
+So the sharper picture takes about 5 ms of the 8.4 ms that were left at the beach when the picture fills the screen. Planing past the beach under full sail took up to 12.8 ms on average with Chrome's toolbar showing, much the same as lying still there. A few single frames without the limit took up to 32 ms. With the limit and the 2880 × 1624 picture, the rate stayed at 60 at the beach, the sea arch, the pine cove and the lighthouse, and no frame took more than 18 ms once the first seconds had passed.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
@@ -104,4 +138,4 @@ The game measures its own pace. After two slow stretches in a row, below 45 fram
 | 2 | about 120 ms |
 | 3 | about 95 ms |
 
-A graphics card should gain more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height.
+A graphics card should gain more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height on a screen with up to 1.5 pixels per point. With 2 or more it shrinks to 72%, 51% and 38%, so that the plainest picture has 0.75 pixels per point there, as it had before #33.
