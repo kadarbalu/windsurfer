@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import { clamp, degrees, smooth } from '../angles';
 import type { Stance } from '../cruise/changingSides';
+import { CHEST_BEHIND, HIPS_BEHIND, mastGripInGybe, placeFootInGybe } from './gybeSteps';
 import { createHead } from './head';
 import { Limb } from './limb';
 import type { SailColours } from './sails';
-import { ANKLE_HEIGHT, alongFor, createFooting, curve, jointOffset, mastGrip, placeFoot } from './tackSteps';
+import { ANKLE_HEIGHT, alongFor, createFooting, curve, jointOffset, mastGripInTack, placeFootInTack } from './tackSteps';
 import { createTorso } from './torso';
 
 const SHOULDER_WIDTH = 0.155;
 const HIP_WIDTH = 0.09;
 /** How far the head turns to look into the tightest corner. */
 const LOOK_ASIDE = degrees(42);
+/** How far they turn towards the nose with the sail square across the board. */
+const FACE_FORWARD = degrees(40);
 /** The body stays at least this far out, clear of the boom, where the sail is in line with the board. */
 const HIPS_CLEAR = 0.3;
 const CHEST_CLEAR = 0.37;
@@ -108,8 +111,9 @@ export function createWindsurfer() {
       const side = stance.across < 0 ? -1 : 1;
       // They set off and arrive gently.
       const across = stance.move ? 2 * smooth((stance.across + 1) / 2) - 1 : side;
-      /** 0 at their place on either side, 1 in front of the mast. */
-      const ahead = 1 - Math.abs(across);
+      const gybing = stance.move === 'gybe';
+      /** 0 at their place on either side, 1 halfway: in front of the mast in a tack, behind it in a gybe. */
+      const halfway = 1 - Math.abs(across);
 
       // Sitting back against the sail: hips low and out, shoulders further out still.
       // Planing takes them lower and further back, and a turn carries them to its inside, but not into the boom.
@@ -128,20 +132,27 @@ export function createWindsurfer() {
         1.36 - 0.14 * pull - 0.07 * lift,
         0.38 + windward.z * 0.18 + 0.08 * lift,
       );
-      if (ahead > 0) {
-        curve(hips, a.copy(hips), { ...HIPS_BESIDE, x: side * HIPS_BESIDE.x }, HIPS_AHEAD, ahead);
-        curve(chest, a.copy(chest), { ...CHEST_BESIDE, x: side * CHEST_BESIDE.x }, CHEST_AHEAD, ahead);
+      if (gybing) {
+        const upright = 1 - across ** 2;
+        hips.lerp(HIPS_BEHIND, upright);
+        chest.lerp(CHEST_BEHIND, upright);
+      } else if (halfway > 0) {
+        curve(hips, a.copy(hips), { ...HIPS_BESIDE, x: side * HIPS_BESIDE.x }, HIPS_AHEAD, halfway);
+        curve(chest, a.copy(chest), { ...CHEST_BESIDE, x: side * CHEST_BESIDE.x }, CHEST_AHEAD, halfway);
       }
 
-      // They face the sail, and turn with the way around the mast to go on facing it.
-      const turned = (Math.PI / 2) * ahead ** 1.3;
+      // They face the sail, and turn with the way around the mast to go on facing it. In a gybe they
+      // turn the other way, past the nose.
+      const turnedShare = halfway ** 1.3;
+      const forward = FACE_FORWARD * Math.max(0, windward.z) * (1 - turnedShare);
+      const turned = (gybing ? -1 : 1) * (Math.PI / 2) * turnedShare - forward;
       facing.set(-side * Math.cos(turned), 0, Math.sin(turned));
       // From the left shoulder to the right.
       shoulders.set(-facing.z, 0, facing.x);
 
       for (const [place, end] of [[front, -1], [back, 1]] as const) {
         place.ankle.set(windward.x * 0.13, ANKLE_HEIGHT, 0.46 + end * 0.27);
-        place.toes.set(-windward.x * 0.17, -0.05, -0.04);
+        place.toes.set(-windward.x * 0.17, -0.05, -0.04 - 0.1 * Math.max(0, windward.z));
       }
 
       for (const { end, thigh, knee, shin, foot, sleeve, forearm, hand } of sides) {
@@ -151,14 +162,14 @@ export function createWindsurfer() {
         const role = along < 0.5 ? 0 : 1;
 
         const hip = a.copy(hips).addScaledVector(shoulders, end * HIP_WIDTH);
-        placeFoot(footing, along, end, front, back);
+        (gybing ? placeFootInGybe : placeFootInTack)(footing, along, end, front, back);
         const ankle = b.copy(footing.ankle);
         // Knees bend towards the sail. In a tack a near foot bends them further, and apart, to clear the mast.
         const bend = joint.addVectors(hip, ankle).multiplyScalar(0.5);
         const settledBend = inLine * (0.05 + 0.06 * pull);
-        const spare = Math.min(1, ahead * 4) * Math.max(0, jointOffset(HALF_LEG, hip.distanceTo(ankle)) - settledBend);
+        const spare = Math.min(1, halfway * 4) * Math.max(0, jointOffset(HALF_LEG, hip.distanceTo(ankle)) - settledBend);
         bend.addScaledVector(facing, settledBend + 0.4 * spare);
-        bend.addScaledVector(shoulders, end * (0.05 + 0.8 * spare));
+        bend.addScaledVector(shoulders, end * (0.05 + (gybing ? 0.25 : 0.8) * spare));
         thigh.stretch(hip, bend);
         knee.stretch(bend, c.lerpVectors(bend, ankle, 0.1));
         shin.stretch(bend, ankle);
@@ -167,36 +178,37 @@ export function createWindsurfer() {
         const shoulder = a.copy(chest).addScaledVector(shoulders, end * SHOULDER_WIDTH);
         shoulder.y += 0.045;
         // From the boom to the mast, around with the mast in hand, and on to the boom on the other side.
-        const onMast = mastGrip(along);
+        const onMast = (gybing ? mastGripInGybe : mastGripInTack)(along);
         grip.copy(hands[role]!);
         if (onMast > 0) {
           const onto = mastHolds[(end + 1) / 2]!;
           const hold = c.copy(hips).sub(onto).setY(0).setLength(0.05).add(onto);
           grip.lerp(hold, onMast);
-          // Around the outside of the boom, and no further than the arm reaches.
+          // Below the boom, in a tack around the outside of it, and no further than the arm reaches.
           const free = Math.sin(Math.PI * onMast);
-          grip.x += side * 0.13 * free;
+          if (!gybing) grip.x += side * 0.13 * free;
           grip.y -= 0.06 * free;
           const reach = grip.distanceTo(shoulder);
           grip.lerp(shoulder, free * clamp(1 - (2 * HALF_ARM) / reach, 0, 1));
         }
         const elbow = joint.lerpVectors(shoulder, grip, 0.5);
         const drop = Math.max(0.07, jointOffset(HALF_ARM, shoulder.distanceTo(grip)));
-        elbow.y -= THREE.MathUtils.lerp(0.07, drop, Math.min(1, ahead * 4));
+        elbow.y -= THREE.MathUtils.lerp(0.07, drop, Math.min(1, halfway * 4));
         sleeve.stretch(shoulder, elbow);
         forearm.stretch(elbow, grip);
         hand.stretch(b.copy(grip).add({ x: 0, y: 0, z: -0.035 }), c.copy(grip).add({ x: 0, y: 0, z: 0.035 }));
       }
       torso.stretch(hips, a.copy(chest).add({ x: 0, y: 0.09, z: 0 }), shoulders);
       torso.ripple(time, lift);
-      head.position.copy(chest).add({ x: -windward.x * 0.04 * (1 - ahead), y: 0.285, z: -0.03 * (1 - ahead) });
+      /** How far they look where they are going, and not at the mast. */
+      const settled = gybing ? 1 : 1 - halfway;
+      head.position.copy(chest).add({ x: -windward.x * 0.04 * settled, y: 0.285, z: -0.03 * settled });
       neck.stretch(a.copy(chest).add({ x: 0, y: 0.08, z: 0 }), b.copy(head.position).add({ x: 0, y: -0.06, z: 0.01 }));
       // Looking ahead or into the corner, chin a little towards the sail. In a tack they look at the
       // mast all the way around it, and ahead again on the other side.
-      const settled = 1 - ahead;
       head.rotation.set(
         0,
-        settled * (windward.x * 0.25 - LOOK_ASIDE * turn) + side * Math.PI * smooth(ahead),
+        settled * (windward.x * 0.25 - LOOK_ASIDE * turn) + (gybing ? 0 : side * Math.PI * smooth(halfway)),
         settled * windward.x * -0.1 * pull,
       );
     },

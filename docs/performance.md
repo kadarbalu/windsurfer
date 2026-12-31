@@ -23,6 +23,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-27 | #12 | MacBook Air M1 (2020) | 1359 × 922, 535,000 triangles | 60 | 18 ms |
 | 2026-12-28 | #27, with #14 | MacBook Air M1 (2020) | not noted | 60 | not noted |
 | 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -135,6 +136,15 @@ For #34 the windsurfer steps around the mast in a tack, which adds only script t
 | Slowest frame that `#fps` showed | 30 ms | 31 ms |
 
 The average leaves 4.3 of the 16.7 ms. The rate with the limit on, on the computer's own screen, has yet to be noted.
+
+For #35 the sail swings over the nose in a gybe, which again adds only script time. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and gybing back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, with about 1,900 frames a run.
+
+| What | Before | After |
+| --- | --- | --- |
+| Average time for a whole frame | 9.4 ms | 9.5 ms |
+| Slowest frame | 28 ms | 28 ms |
+
+With the limit on, on the computer's own screen, the rate stayed at 60 while gybing, and no frame took more than 18 ms.
 
 ## On a slower computer
 

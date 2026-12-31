@@ -41,7 +41,7 @@ export interface CruiseState {
   readonly speed: number;
   /** 1 with the sail pulled fully in, 0 with it let right out. */
   readonly sailIn: number;
-  /** How far the sail is swung from the board's centre line. Positive is to the right. */
+  /** How far the sail is swung from the board's centre line. Positive is to the right. In a gybe the view draws it on another way, see `Stance`. */
   readonly sailAngle: number;
   /** True while the board skims over the water instead of pushing through it. */
   readonly planing: boolean;
@@ -89,7 +89,7 @@ interface Motion {
 }
 
 /** Where the sail settles for a signed angle off the wind: pulled in it works, let out it streams downwind. */
-function restingSailAngle(offWind: number, sailIn: number): number {
+export function restingSailAngle(offWind: number, sailIn: number): number {
   const pulledIn = clamp((Math.abs(offWind) - degrees(15)) / 2, 0, degrees(82));
   const letOut = Math.min(Math.abs(offWind), degrees(90));
   return Math.sign(offWind) * (letOut + (pulledIn - letOut) * sailIn);
