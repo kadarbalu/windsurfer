@@ -24,6 +24,14 @@ _Avoid_: Map, world
 The range of headings too close to the wind for the rig to make progress.
 _Avoid_: Dead zone, headwind
 
+**Tack**:
+A turn through the wind, nose first, in which the windsurfer steps around the front of the mast to the other side of the sail.
+_Avoid_: Turn (too general), coming about
+
+**Gybe**:
+A turn with the wind behind, in which the sail swings around over the nose and the windsurfer changes sides.
+_Avoid_: Jibe, turn (too general)
+
 **Prevailing wind**:
 The steady main direction the wind blows from, around which gusts and small shifts vary.
 _Avoid_: Wind setting, weather
