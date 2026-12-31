@@ -25,6 +25,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #37 | MacBook Air M1 (2020) | 2880 × 1416, 282,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #40 | MacBook Air M1 (2020) | 2400 × 1416, 410,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -155,6 +156,17 @@ For #37 the windsurfer has a downloaded body with a skeleton. The figure takes 1
 | Slowest frame | 31 ms | 31 and 32 ms |
 
 So the new body costs less than the difference from one run to the next, and leaves about 4.6 of the 16.7 ms. With the limit on, in Chrome on the computer's own screen, the rate stayed at 60, and no frame took more than 18 ms.
+
+For #40 the water has two finer sizes of ripples and a new sparkle. The slopes of the ripples are now worked out exactly from one sample of each size, where they took three, and sizes too small to see are left out. That pays for the new ones. Measured on 2026-12-31 on the MacBook Air M1, sailing on the open side and lying still in the shallows, in a test browser without the frame rate limit. The picture was 2880 × 1800. Each version ran three times, with 150 frames a run. The times are the average of the three runs' median frames.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Open side | 10.7 ms | 10.0 ms |
+| Shallows | 12.5 ms | 12.2 ms |
+
+So on this graphics card the water costs no more than before. Both versions were measured without the new body of #37. Drawn without a graphics card, a frame took 83 to 100 ms from run to run, where it took 83 before.
+
+With the limit on, on the computer's own screen, `#fps` in a test browser stayed at 60 with #37 included, and no frame took more than 18 ms once the first five seconds were over. In those one frame took about 167 ms, with the old water as well.
 
 ## On a slower computer
 
