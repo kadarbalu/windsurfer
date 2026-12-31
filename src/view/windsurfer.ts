@@ -4,10 +4,9 @@ import type { Stance } from '../cruise/changingSides';
 import { createHead } from './head';
 import { Limb } from './limb';
 import type { SailColours } from './sails';
-import { alongFor, between, createFooting, curve, jointOffset, placeFoot } from './tackSteps';
+import { ANKLE_HEIGHT, alongFor, createFooting, curve, jointOffset, mastGrip, placeFoot } from './tackSteps';
 import { createTorso } from './torso';
 
-const FOOT_HEIGHT = 0.15;
 const SHOULDER_WIDTH = 0.155;
 const HIP_WIDTH = 0.09;
 /** How far the head turns to look into the tightest corner. */
@@ -115,8 +114,8 @@ export function createWindsurfer() {
       // Sitting back against the sail: hips low and out, shoulders further out still.
       // Planing takes them lower and further back, and a turn carries them to its inside, but not into the boom.
       const inLine = Math.abs(windward.x);
-      const outwards = (reach: number, turned: number, clear: number) => {
-        const out = inLine * reach + side * turned * turn;
+      const outwards = (reach: number, inTurn: number, clear: number) => {
+        const out = inLine * reach + side * inTurn * turn;
         return side * (out + inLine ** 2 * Math.max(0, clear + 0.8 * crowding - out));
       };
       hips.set(
@@ -141,13 +140,14 @@ export function createWindsurfer() {
       shoulders.set(-facing.z, 0, facing.x);
 
       for (const [place, end] of [[front, -1], [back, 1]] as const) {
-        place.ankle.set(windward.x * 0.13, FOOT_HEIGHT + 0.05, 0.46 + end * 0.27);
+        place.ankle.set(windward.x * 0.13, ANKLE_HEIGHT, 0.46 + end * 0.27);
         place.toes.set(-windward.x * 0.17, -0.05, -0.04);
       }
 
       for (const { end, thigh, knee, shin, foot, sleeve, forearm, hand } of sides) {
         /** How far this side of the body is on its way from the front of the board to the back. */
         const along = alongFor(end, stance.move ? stance.across : side);
+        /** Which place it has on the board and boom: 0 in front, 1 at the back. */
         const role = along < 0.5 ? 0 : 1;
 
         const hip = a.copy(hips).addScaledVector(shoulders, end * HIP_WIDTH);
@@ -167,7 +167,7 @@ export function createWindsurfer() {
         const shoulder = a.copy(chest).addScaledVector(shoulders, end * SHOULDER_WIDTH);
         shoulder.y += 0.045;
         // From the boom to the mast, around with the mast in hand, and on to the boom on the other side.
-        const onMast = role ? 1 - between(along, 0.7, 0.96) : between(along, 0.06, 0.28);
+        const onMast = mastGrip(along);
         grip.copy(hands[role]!);
         if (onMast > 0) {
           const onto = mastHolds[(end + 1) / 2]!;
@@ -175,7 +175,7 @@ export function createWindsurfer() {
           grip.lerp(hold, onMast);
           // Around the outside of the boom, and no further than the arm reaches.
           const free = Math.sin(Math.PI * onMast);
-          grip.x += side * 0.09 * free;
+          grip.x += side * 0.13 * free;
           grip.y -= 0.06 * free;
           const reach = grip.distanceTo(shoulder);
           grip.lerp(shoulder, free * clamp(1 - (2 * HALF_ARM) / reach, 0, 1));

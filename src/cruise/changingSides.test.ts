@@ -2,11 +2,10 @@ import { expect, test } from 'vitest';
 import { degrees, wrapAngle } from '../angles';
 import { createChangingSides, type Stance } from './changingSides';
 import { createCruise, type Cruise, type Intent } from './cruise';
-import { FRAME, LET_OUT, offshore, turnTo } from './testSailing';
+import { FRAME, LET_OUT, SAIL_IN, offshore, turnTo } from './testSailing';
 
 const LEFT: Intent = { steer: -1, sail: 1 };
 const RIGHT: Intent = { steer: 1, sail: 1 };
-const STRAIGHT: Intent = { steer: 0, sail: 1 };
 
 /** Sails on with the windsurfer following, and gives where they are across the board after every frame. */
 function follow(cruise: Cruise, windsurfer: ReturnType<typeof createChangingSides>, intent: Intent, seconds: number, frame = FRAME) {
@@ -55,12 +54,24 @@ test('steering back halfway reverses the move without a jump', () => {
   expect(Math.max(...turning)).toBeLessThan(0.01);
 });
 
+test('steering back late in a tack takes the windsurfer back from where they are', () => {
+  for (const seconds of [1.3, 1.45, 1.55]) {
+    const { cruise, windsurfer } = sailingAt(20);
+    const there = follow(cruise, windsurfer, LEFT, seconds).at(-1)!;
+    expect(there.move).toBe('tack');
+    const back = follow(cruise, windsurfer, RIGHT, 2);
+    expect(Math.max(...back.map(({ across }) => across))).toBeLessThan(there.across + 0.2);
+    expect(back.at(-1)).toEqual({ across: -1, move: undefined });
+    expect(countMoves(back)).toBe(1);
+  }
+});
+
 test('sailing straight into the wind, with shifts and gusts, starts no moves back and forth', () => {
   for (const seed of [1, 2, 3]) {
     const cruise = createCruise({ seed, start: { x: 0, z: 450, heading: 0 } });
     const windsurfer = createChangingSides();
     // The wind takes about two minutes to shift through its whole range and back.
-    const seen = follow(cruise, windsurfer, { steer: 0, sail: 1 }, 240);
+    const seen = follow(cruise, windsurfer, SAIL_IN, 240);
     expect(countMoves(seen)).toBeLessThan(2);
   }
 });
@@ -104,7 +115,7 @@ test('stopping the turn after steering back leaves the windsurfer on the side th
   follow(cruise, windsurfer, LEFT, 1.2);
   follow(cruise, windsurfer, RIGHT, 0.2);
   // The nose still points well past the wind.
-  expect(follow(cruise, windsurfer, STRAIGHT, 2).at(-1)).toEqual({ across: 1, move: undefined });
+  expect(follow(cruise, windsurfer, SAIL_IN, 2).at(-1)).toEqual({ across: 1, move: undefined });
 });
 
 test('small corrections while pointing into the wind start no moves back and forth', () => {
@@ -128,7 +139,7 @@ test('returning to the start ends the move at once', () => {
   const [first] = follow(cruise, windsurfer, { steer: 0, sail: 0, returnToStart: true }, FRAME);
   expect(first).toEqual({ across: ready.update(cruise.state, 0).across, move: undefined });
   expect(Math.abs(first!.across)).toBe(1);
-  expect(countMoves(follow(cruise, windsurfer, STRAIGHT, 3))).toBe(0);
+  expect(countMoves(follow(cruise, windsurfer, SAIL_IN, 3))).toBe(0);
 });
 
 test('no time passing means no progress', () => {

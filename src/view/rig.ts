@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, degrees, easing, wrapAngle } from '../angles';
-import type { Stance } from '../cruise/changingSides';
+import { SAIL_AMIDSHIPS, type Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import type { Daylight } from './daylight';
 import { Limb } from './limb';
@@ -254,16 +254,17 @@ export function createRig(scene: THREE.Scene, daylight: Daylight) {
       );
 
       // -1 to 1: which side the sail is on, passing smoothly through the middle.
-      const sailSide = clamp(state.sailAngle / 0.2, -1, 1);
+      const sailSide = clamp(state.sailAngle / SAIL_AMIDSHIPS, -1, 1);
       // The side away from the windsurfer. In a tack they come around the mast, so it never lies in the middle.
       const side = stance.move ? -Math.sign(stance.across) || 1 : -stance.across;
-      // Nobody can hang on a sail that is in the middle or blown over to them.
-      const filled = clamp(sailSide * Math.sign(side), 0, 1);
-      const pull = clamp(state.speed / state.wind.speed, 0, 1) * filled;
-      // Lean the sail and windsurfer against the wind, and stand the mast up for the way around it.
-      const lean = stance.move ? -stance.across : side;
-      swingingSail.rotation.set(0, state.sailAngle, lean * filled * (pull * FULL_LEAN + lift * PLANING_LEAN), 'ZYX');
-      cloth.scale.x = sailSide * (0.35 + 0.65 * pull);
+      // Nobody can hang on a sail that is in the middle or blown over to them, nor on their way around the mast.
+      const hanging = clamp(sailSide * Math.sign(side), 0, 1) * Math.abs(stance.across);
+      const drive = clamp(state.speed / state.wind.speed, 0, 1);
+      const pull = drive * hanging;
+      // Lean the sail and windsurfer against the wind.
+      const lean = Math.sign(side) * (pull * FULL_LEAN + hanging * lift * PLANING_LEAN);
+      swingingSail.rotation.set(0, state.sailAngle, lean, 'ZYX');
+      cloth.scale.x = sailSide * (0.35 + 0.65 * drive);
       swingingSail.updateMatrix();
 
       const letOut = 1 - state.sailIn;

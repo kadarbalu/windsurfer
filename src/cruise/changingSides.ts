@@ -15,18 +15,20 @@ const TACK_SECONDS = 1.2;
 const TACK_PACE = 2 / TACK_SECONDS;
 /** How long they take to turn round when the player steers back. */
 const REVERSAL_SECONDS = 0.3;
-const REVERSAL = (2 * TACK_PACE) / REVERSAL_SECONDS;
+/** The same as a change of pace per second. */
+const REVERSAL_RATE = (2 * TACK_PACE) / REVERSAL_SECONDS;
 /**
  * They go by where the nose will point this much later if the turn goes on, so they
- * tell a turn from a shift of the wind, and go back as soon as the player steers back.
+ * tell a turn from a shift of the wind. It is longer than a tack, so that they go back
+ * as soon as the player steers back, however far they have come.
  */
-const FORESIGHT_SECONDS = 0.75;
+const FORESIGHT_SECONDS = 1.5;
 /** The nose is across the wind once it points this far past it. */
 const ACROSS_WIND = degrees(3);
 /** No turn changes the heading by this much more than the steering can. Only returning to the start does. */
 const LEAP = degrees(5);
-/** With the wind behind, they change sides while the sail is this close to the middle. */
-const SAIL_AMIDSHIPS = 0.2;
+/** Within this angle of the board's middle the sail is passing from one side to the other. */
+export const SAIL_AMIDSHIPS = 0.2;
 
 /** Decides which side of the sail the windsurfer is on, from the cruise alone. It never changes the cruise. */
 export function createChangingSides() {
@@ -40,9 +42,9 @@ export function createChangingSides() {
   /** Where they are after going on towards the goal. It is worked out exactly, so the frame rate makes no difference. */
   const cross = (from: number, seconds: number) => {
     const wanted = goal * TACK_PACE;
-    const turning = Math.min(seconds, Math.abs(wanted - pace) / REVERSAL);
+    const turning = Math.min(seconds, Math.abs(wanted - pace) / REVERSAL_RATE);
     const before = pace;
-    pace = turning < seconds ? wanted : pace + Math.sign(wanted - pace) * REVERSAL * turning;
+    pace = turning < seconds ? wanted : pace + Math.sign(wanted - pace) * REVERSAL_RATE * turning;
     return clamp(from + ((before + pace) / 2) * turning + wanted * (seconds - turning), -1, 1);
   };
 
