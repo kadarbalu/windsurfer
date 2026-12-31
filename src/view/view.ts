@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createChangingSides } from '../cruise/changingSides';
 import type { CruiseState } from '../cruise/cruise';
 import { createChaseCamera } from './camera';
 import { createDaylight } from './daylight';
@@ -29,6 +30,7 @@ export function createView(canvas: HTMLCanvasElement) {
   const sea = createSea(scene, swell, daylight);
   const land = createLand(scene);
   const wake = createWake(scene, swell, daylight);
+  const changingSides = createChangingSides();
   const rig = createRig(scene, daylight);
   const spray = createSpray(scene, daylight);
   const sailboats = createSailboats(scene);
@@ -73,7 +75,7 @@ export function createView(canvas: HTMLCanvasElement) {
       swell.update(state);
       sea.update(state, seconds);
       wake.update(state, seconds);
-      rig.update(state, seconds);
+      rig.update(state, changingSides.update(state, seconds), seconds);
       spray.update(state, seconds);
       sailboats.update(state, daylight);
       seagulls.update(state);

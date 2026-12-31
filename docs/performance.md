@@ -127,6 +127,15 @@ In full screen with Chrome's toolbar, 2160 × 1218 before and 2880 × 1624 after
 
 So the sharper picture takes about 5 ms of the 8.4 ms that were left at the beach when the picture fills the screen. Planing past the beach under full sail took up to 12.8 ms on average with Chrome's toolbar showing, much the same as lying still there. A few single frames without the limit took up to 32 ms. With the limit and the 2880 × 1624 picture, the rate stayed at 60 at the beach, the sea arch, the pine cove and the lighthouse, and no frame took more than 18 ms once the first seconds had passed.
 
+For #34 the windsurfer steps around the mast in a tack, which adds only script time. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and tacking back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626.
+
+| What | Before | After |
+| --- | --- | --- |
+| Average time for a whole frame | 12.0 ms | 12.4 ms |
+| Slowest frame that `#fps` showed | 30 ms | 31 ms |
+
+The average leaves 4.3 of the 16.7 ms. The rate with the limit on, on the computer's own screen, has yet to be noted.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
