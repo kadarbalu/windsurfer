@@ -19,10 +19,13 @@ export function turnFromRest(restAlong: THREE.Vector3, restSide: THREE.Vector3) 
   return (along: THREE.Vector3, side: THREE.Vector3) => facingTurn(along, side).multiply(undone);
 }
 
+/** How much of its length a bent limb spans at most, so that its joint always has a side to bend to. */
+const STRAIGHTEST = 0.998;
+
 /** Where the joint goes between two bones of the given lengths that reach from `from` to `to`, bent towards `towards`. */
 export function bendBetween(from: THREE.Vector3, to: THREE.Vector3, upper: number, lower: number, towards: THREE.Vector3) {
   const line = to.clone().sub(from);
-  const distance = THREE.MathUtils.clamp(line.length(), Math.abs(upper - lower) + 0.01, (upper + lower) * 0.998);
+  const distance = THREE.MathUtils.clamp(line.length(), Math.abs(upper - lower) + 0.01, (upper + lower) * STRAIGHTEST);
   line.normalize();
   const side = towards.clone().addScaledVector(line, -towards.dot(line)).normalize();
   const along = (upper ** 2 - lower ** 2 + distance ** 2) / (2 * distance);

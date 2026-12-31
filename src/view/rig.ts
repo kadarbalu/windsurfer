@@ -8,9 +8,8 @@ import { PANELS, SAILS, type SailColours } from './sails';
 import { MAST_HEIGHT, boomAt, createSpars, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
 
-const DECK_HEIGHT = 0.12;
 const FLOAT_HEIGHT = 0.05;
-const MAST_FOOT = new THREE.Vector3(0, DECK_HEIGHT, -0.15);
+const MAST_FOOT = new THREE.Vector3(0, 0.12, -0.15);
 const FULL_LEAN = degrees(11);
 /** How much further the sail leans while planing. */
 const PLANING_LEAN = degrees(5);

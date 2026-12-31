@@ -146,7 +146,7 @@ For #35 the sail swings over the nose in a gybe, which again adds only script ti
 
 With the limit on, on the computer's own screen, the rate stayed at 60 while gybing, and no frame took more than 18 ms.
 
-For #37 the windsurfer has a downloaded body with a skeleton. They take 10 draw calls, and the picture has about 4,000 triangles more. The page grew from 687 kB to 1,271 kB, or from 187 kB to 522 kB as it is sent compressed. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and turning back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, in turns, with about 840 frames a run.
+For #37 the windsurfer has a downloaded body with a skeleton. The figure takes 10 draw calls, and the picture has about 4,000 triangles more. The page grew from 687 kB to 1,271 kB, or from 187 kB to 522 kB as it is sent compressed. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and turning back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, in turns, with about 840 frames a run.
 
 | What | Before | After |
 | --- | --- | --- |

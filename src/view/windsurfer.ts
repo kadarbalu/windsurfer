@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { degrees, smooth } from '../angles';
+import { clamp, degrees, smooth, wrapAngle } from '../angles';
 import type { Stance } from '../cruise/changingSides';
 import { createPose, type Body } from './body';
 import { CHEST_BEHIND, HIPS_BEHIND, mastGripInGybe, placeFootInGybe } from './gybeSteps';
@@ -8,12 +8,14 @@ import { DECK, alongFor, createFooting, curve, mastGripInTack, placeFootInTack }
 
 /** How far the head turns to look into the tightest corner. */
 const LOOK_ASIDE = degrees(42);
+/** The head turns no further than this from the way the body faces. */
+const NECK_LIMIT = degrees(88);
 /** How far they turn towards the nose with the sail square across the board. */
 const FACE_FORWARD = degrees(40);
 /** The body stays at least this far out, clear of the boom, where the sail is in line with the board. */
-const HIPS_CLEAR = 0.3;
-const CHEST_CLEAR = 0.37;
-/** The hips and chest are this much higher than the places given for them below, which were made for shorter legs. */
+const HIPS_CLEAR = 0.36;
+const CHEST_CLEAR = 0.5;
+/** The hips and chest are this much higher than the places worked out for them, here and in `gybeSteps`, which were made for shorter legs. */
 const TALLER = 0.11;
 
 /** How steeply the hands rise over the boom. */
@@ -139,8 +141,8 @@ export function createWindsurfer(body: Body) {
         // Knees bend towards the sail. In a tack they also bend apart, to clear the mast.
         const apart = 0.5 + Math.min(1, halfway * 4) * (gybing ? 0.1 : 1.5);
         knee.copy(facing).addScaledVector(shoulders, end * apart);
-        // Elbows hang down and a little outwards. The hands never reach that way, so the elbows never flip over.
-        elbow.set(0, -1, 0).addScaledVector(shoulders, end * 0.2);
+        // Elbows hang down and outwards. A hand that reached that way itself would make its elbow flip over.
+        elbow.set(0, -1, 0).addScaledVector(shoulders, end * 0.6);
 
         // From the boom to the mast, around with the mast in hand, and on to the boom on the other side.
         const onMast = (gybing ? mastGripInGybe : mastGripInTack)(along);
@@ -169,9 +171,11 @@ export function createWindsurfer(body: Body) {
       const settled = gybing ? 1 : 1 - halfway;
       // Looking ahead or into the corner, chin a little towards the sail. In a tack they look at the
       // mast all the way around it, and ahead again on the other side.
+      const wanted = settled * (windward.x * 0.25 - LOOK_ASIDE * turn) + (gybing ? 0 : side * Math.PI * smooth(halfway));
+      const faced = Math.atan2(-facing.x, -facing.z);
       pose.look.set(
         0,
-        settled * (windward.x * 0.25 - LOOK_ASIDE * turn) + (gybing ? 0 : side * Math.PI * smooth(halfway)),
+        faced + clamp(wrapAngle(wanted - faced), -NECK_LIMIT, NECK_LIMIT),
         settled * windward.x * -0.1 * pull,
       );
       body.pose(pose);

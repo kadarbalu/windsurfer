@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Limb } from './limb';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** The mast and boom in the sail's own frame: the mast stands at z = 0 and the boom runs along +z. */
 export const MAST_HEIGHT = 4.5;
@@ -46,8 +46,11 @@ export const mastAt = (out: THREE.Vector3, hand: number) => out.set(0, MAST_HOLD
 /** The mast, and the two curved arms of the boom around the sail, joined at the mast and at the back. */
 export function createSpars() {
   const carbon = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
-  const mast = new Limb(MAST_FOOT_RADIUS, MAST_TOP_RADIUS, carbon);
-  mast.stretch(new THREE.Vector3(), new THREE.Vector3(0, MAST_HEIGHT + 0.04, 0));
+  const length = MAST_HEIGHT + 0.04;
+  const pole = new THREE.CylinderGeometry(MAST_TOP_RADIUS, MAST_FOOT_RADIUS, length, 14).translate(0, length / 2, 0);
+  const foot = new THREE.SphereGeometry(MAST_FOOT_RADIUS, 14, 10);
+  const top = new THREE.SphereGeometry(MAST_TOP_RADIUS, 14, 10).translate(0, length, 0);
+  const mast = new THREE.Mesh(mergeGeometries([pole, foot, top]), carbon);
   const arms = [-1, 1].map((side) => new THREE.Mesh(new THREE.TubeGeometry(createArm(side), 24, BOOM_RADIUS, 8), carbon));
   return new THREE.Group().add(mast, ...arms);
 }

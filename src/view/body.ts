@@ -22,7 +22,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** The model rests facing this way. */
 const AHEAD = new THREE.Vector3(0, 0, 1);
 
-/** Where the parts of the body are to go. The hands and feet go there exactly, and the rest follows if it must. */
+/**
+ * Where the parts of the body are to go. The feet and closed hands go there, and the rest
+ * follows if it must. An open hand stays within the arm's reach.
+ */
 export interface Pose {
   /** Between the hip joints. */
   readonly hips: THREE.Vector3;

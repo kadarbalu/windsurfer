@@ -3,9 +3,9 @@ import * as THREE from 'three';
 /** How far the shirt moves in and out, in metres, in the water and more while planing. */
 const RIPPLE = 0.004;
 const PLANING_RIPPLE = 0.006;
-/** How closely the folds follow each other up the body and across it, in radians per metre. */
+/** How closely the folds follow each other up the body and towards its left, in radians per metre. */
 const FOLDS_UP = 36;
-const FOLDS_ACROSS = 42;
+const FOLDS_ACROSS = -42;
 
 const { smoothstep } = THREE.MathUtils;
 
@@ -21,32 +21,38 @@ export function createRipple(shirt: readonly THREE.SkinnedMesh[], low: number, h
       const { x, y } = cloth.getVertexPosition(i, at).applyMatrix4(cloth.matrixWorld);
       const up = (y - low) / (high - low);
       // The sleeves lie still.
-      loose[i * 2] = smoothstep(up, 0, 0.2) * (1 - smoothstep(up, 0.7, 1)) * (1 - smoothstep(Math.abs(x), 0.13, 0.18));
+      loose[i * 2] = smoothstep(up, 0, 0.2) * (1 - smoothstep(up, 0.7, 1)) * (1 - smoothstep(Math.abs(x), 0.17, 0.22));
       loose[i * 2 + 1] = y * FOLDS_UP + x * FOLDS_ACROSS;
     }
     cloth.geometry.setAttribute('aLoose', new THREE.BufferAttribute(loose, 2));
     (cloth.material as THREE.Material).onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, folds);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          /* glsl */ `#include <common>
+      const shared = /* glsl */ `#include <common>
           uniform float uTime;
           uniform float uRipple;
-          attribute vec2 aLoose;`,
-        )
+          varying vec2 vLoose;
+          varying vec3 vAcrossFolds;`;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `${shared}\nattribute vec2 aLoose;`)
         .replace(
-          '#include <beginnormal_vertex>',
-          /* glsl */ `#include <beginnormal_vertex>
-          float fold = aLoose.y - uTime * 9.0;
-          objectNormal -= uRipple * aLoose.x * cos(fold) * vec3(${FOLDS_ACROSS}.0, ${FOLDS_UP}.0, 0.0);`,
+          '#include <skinnormal_vertex>',
+          /* glsl */ `#include <skinnormal_vertex>
+          vLoose = aLoose;
+          vAcrossFolds = normalMatrix * (skinMatrix * vec4(${FOLDS_ACROSS}.0, ${FOLDS_UP}.0, 0.0, 0.0)).xyz;`,
         )
         // Once the bones have moved it, it is measured in metres.
         .replace(
           '#include <skinning_vertex>',
           /* glsl */ `#include <skinning_vertex>
-          transformed += normalize(objectNormal) * uRipple * aLoose.x * sin(fold);`,
+          transformed += normalize(objectNormal) * uRipple * aLoose.x * sin(aLoose.y - uTime * 9.0);`,
         );
+      // The folds are finer than the body's triangles, so each pixel is lit by its own place in them.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', shared).replace(
+        '#include <normal_fragment_begin>',
+        /* glsl */ `#include <normal_fragment_begin>
+        float slope = uRipple * vLoose.x * cos(vLoose.y - uTime * 9.0) * ${Math.hypot(FOLDS_ACROSS, FOLDS_UP).toFixed(1)};
+        normal = normalize(normal - slope * normalize(vAcrossFolds));`,
+      );
     };
   }
   /** `lift` is how far the board is up and planing, from 0 to 1. */

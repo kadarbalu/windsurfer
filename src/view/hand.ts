@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wrapAngle } from '../angles';
 import { turnFromRest, type Skeleton } from './skeleton';
 
 /** What a hand is to do, in the figure's frame. */
@@ -69,7 +70,7 @@ export function createHand(skeleton: Skeleton, side: 'l' | 'r', radii: { readonl
       const corner = (length ** 2 + distance ** 2 - around ** 2) / (2 * length * distance);
       const angle = toRod.angle() - way * Math.acos(THREE.MathUtils.clamp(corner, -1, 1));
       joint.add(new THREE.Vector2(length, 0).rotateAround(new THREE.Vector2(), angle));
-      const bend = Math.atan2(Math.sin(angle - angles[i]!), Math.cos(angle - angles[i]!)) - turned;
+      const bend = wrapAngle(angle - angles[i]!) - turned;
       turned += bend;
       return { name, bend };
     });

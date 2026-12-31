@@ -152,7 +152,8 @@ try {
   assert.ok(gliding > atRest * 2, `speed is louder than lying still (${gliding} against ${atRest})`);
   assert.ok(planing > gliding * 1.3, `planing is louder than gliding just as fast (${planing} against ${gliding})`);
   await shoot('planing');
-  assert.equal(await hints.count(), 0, 'the controls are gone after a while');
+  // They go by the cruise's own time, which passes slowly here, and planing may begin before it is up.
+  await hints.waitFor({ state: 'detached', timeout: 120_000 });
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(() => !window.game.state.planing, null, { timeout: 60_000 });
   await page.keyboard.up('ArrowDown');

@@ -10,7 +10,7 @@ export function curve(out: THREE.Vector3, from: THREE.Vector3Like, by: THREE.Vec
   return out.set(a * from.x + b * by.x + c * to.x, a * from.y + b * by.y + c * to.y, a * from.z + b * by.z + c * to.z);
 }
 
-/** A place for a foot: its sole below the ankle, and which way the toes point from there. */
+/** A place for a foot: its sole below the ankle, and which way the toes point from there, however long. */
 export interface Footing {
   readonly sole: THREE.Vector3;
   readonly toes: THREE.Vector3;
@@ -31,8 +31,10 @@ const TO_BOOM = [0.66, 0.84] as const;
 export const mastGripInTack = (along: number) => between(along, ...TO_MAST) - between(along, ...TO_BOOM);
 
 const STEP_HEIGHT = 0.1;
-/** Where the feet stand, measured up from the bottom of the board. */
+/** The top of the grip that the feet stand on, in the rig's frame. */
 export const DECK = 0.108;
+/** In front of the mast there is no grip, and the board rises to the nose. */
+const FOREDECK = 0.117;
 
 // Set anew for each foot, because they depend on the side it starts on.
 /** In front of the mast, facing it. */
@@ -47,7 +49,7 @@ const pastMast = new THREE.Vector3();
 export function stepFrom(out: Footing, from: Footing, to: Footing, t: number, by: THREE.Vector3 = from.sole) {
   curve(out.sole, from.sole, by, to.sole, t);
   out.sole.y += STEP_HEIGHT * Math.sin(Math.PI * t);
-  // Turning the short way, at an even pace.
+  // Turning the short way.
   const start = Math.atan2(from.toes.x, from.toes.z);
   const turned = start + t * wrapAngle(Math.atan2(to.toes.x, to.toes.z) - start);
   out.toes.set(Math.sin(turned), 0, Math.cos(turned));
@@ -58,7 +60,7 @@ export function stepFrom(out: Footing, from: Footing, to: Footing, t: number, by
  * board, `own` (-1 left, 1 right), to the back place on the other. `along` is how far it is, from 0 to 1.
  */
 export function placeFootInTack(out: Footing, along: number, own: number, front: Footing, back: Footing) {
-  ahead.sole.set(-own * 0.1, DECK, -0.5);
+  ahead.sole.set(-own * 0.1, FOREDECK, -0.5);
   ahead.toes.set(0, 0, 0.15);
   beside.sole.set(-own * 0.17, DECK, 0.27);
   beside.toes.set(own * 0.15, 0, -0.04);
