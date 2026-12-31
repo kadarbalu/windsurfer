@@ -146,6 +146,15 @@ For #35 the sail swings over the nose in a gybe, which again adds only script ti
 
 With the limit on, on the computer's own screen, the rate stayed at 60 while gybing, and no frame took more than 18 ms.
 
+For #37 the windsurfer has a downloaded body with a skeleton. They take 10 draw calls, and the picture has about 4,000 triangles more. The page grew from 687 kB to 1,271 kB, or from 187 kB to 522 kB as it is sent compressed. Measured on 2026-12-31 on the MacBook Air M1, sailing off the beach and turning back and forth, in a test browser without the frame rate limit. The picture was 2880 × 1626. Each version ran twice, in turns, with about 840 frames a run.
+
+| What | Before | After |
+| --- | --- | --- |
+| Average time for a whole frame | 11.9 and 12.2 ms | 12.1 and 12.0 ms |
+| Slowest frame | 31 ms | 31 and 32 ms |
+
+So the new body costs less than the difference from one run to the next, and leaves about 4.6 of the 16.7 ms. The rate with the limit on, in Chrome on the computer's own screen, has yet to be noted.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.

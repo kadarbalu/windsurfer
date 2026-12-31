@@ -7,6 +7,7 @@ import { createPaceKeeper } from './shell/paceKeeper';
 import { createSailingDisplay } from './shell/sailingDisplay';
 import { createTitleScreen } from './shell/titleScreen';
 import { createSound } from './sound/sound';
+import { loadBody, type Body } from './view/body';
 import { RICHNESS } from './view/richness';
 import { SAILS } from './view/sails';
 import { createView } from './view/view';
@@ -29,10 +30,10 @@ function canShow3D() {
   return context !== null;
 }
 
-function play(titleScreen: ReturnType<typeof createTitleScreen>) {
+function play(titleScreen: ReturnType<typeof createTitleScreen>, body: Body) {
   const canvas = document.querySelector('canvas')!;
   const cruise = createCruise({ seed: Date.now() });
-  const view = createView(canvas);
+  const view = createView(canvas, body);
   const frameRate = createFrameRate(canvas);
   const pace = createPaceKeeper(RICHNESS.length - 1, (plainness) => view.setRichness(RICHNESS[plainness]!));
   const sound = createSound();
@@ -103,5 +104,5 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>) {
 const titleScreen = createTitleScreen();
 if (canShow3D()) {
   // Building the island takes a moment, so let the title show first.
-  requestAnimationFrame(() => setTimeout(() => play(titleScreen)));
+  requestAnimationFrame(() => setTimeout(async () => play(titleScreen, await loadBody())));
 } else titleScreen.explainNo3D();

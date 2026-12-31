@@ -21,3 +21,5 @@ The browser check needs Chromium once: `npx playwright install chromium`.
 Once GitHub Pages is on (Settings, Pages, source "GitHub Actions"), every change to `main` that passes the type check and tests is published there.
 
 The cruise simulation decides everything about sailing and knows nothing about graphics or keys. The view and the sound only read its state. The simulation and the view use the same island definition, so the shore the player sees is the shore that stops the rig. In the same way they use the same waves for the swell, so the rig rides the water the player sees.
+
+Everything is generated in code except the windsurfer's body, a CC0 model whose source and licence are in [models/windsurfer](models/windsurfer/README.md).
