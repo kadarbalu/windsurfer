@@ -28,7 +28,7 @@ const TO_MAST = [0, 0.16] as const;
 const TO_BOOM = [0.66, 0.84] as const;
 
 /** How firmly a hand is on the mast: 0 on the boom, 1 on the mast. */
-export const mastGrip = (along: number) => between(along, ...TO_MAST) - between(along, ...TO_BOOM);
+export const mastGripInTack = (along: number) => between(along, ...TO_MAST) - between(along, ...TO_BOOM);
 
 const STEP_HEIGHT = 0.1;
 export const ANKLE_HEIGHT = 0.2;
@@ -54,7 +54,7 @@ export function stepFrom(out: Footing, from: Footing, to: Footing, t: number, by
  * Places a foot in a tack. Each foot goes the same way, from the front place on its own side of the
  * board, `own` (-1 left, 1 right), to the back place on the other. `along` is how far it is, from 0 to 1.
  */
-export function placeFoot(out: Footing, along: number, own: number, front: Footing, back: Footing) {
+export function placeFootInTack(out: Footing, along: number, own: number, front: Footing, back: Footing) {
   ahead.ankle.set(-own * 0.1, ANKLE_HEIGHT, -0.5);
   ahead.toes.set(0, -0.05, 0.15);
   beside.ankle.set(-own * 0.17, ANKLE_HEIGHT, 0.27);

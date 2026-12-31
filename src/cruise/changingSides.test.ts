@@ -207,13 +207,13 @@ test('a gybe begins as the tail crosses the wind and takes about 1.5 seconds, wh
 
 test('steering back in a gybe takes the sail and the windsurfer back without a jump, however far they have come', () => {
   for (const [angle, there, back] of [[170, RIGHT, LEFT], [-170, LEFT, RIGHT]] as const) {
-    for (const seconds of [0.6, 1, 1.4, 1.7]) {
+    for (const [seconds, sail] of [[0.6, 1], [1, 1], [1.4, 1], [1.7, 1], [0.6, -1], [1.4, -1]] as const) {
       const { cruise, windsurfer } = sailingAt(angle);
-      follow(cruise, windsurfer, SAIL_IN, 1.5); // The sail is still swinging out after the turn there.
+      follow(cruise, windsurfer, { steer: 0, sail }, 1.5); // The sail is still swinging out after the turn there.
       const side = -Math.sign(angle);
-      const going = follow(cruise, windsurfer, there, seconds);
+      const going = follow(cruise, windsurfer, { ...there, sail }, seconds);
       expect(going.at(-1)!.move).toBe('gybe');
-      const returning = follow(cruise, windsurfer, back, 3);
+      const returning = follow(cruise, windsurfer, { ...back, sail }, 3);
       // They turn round where they are, without finishing the gybe first.
       const farthest = Math.max(...returning.map(({ across }) => across * -side));
       expect(farthest).toBeLessThan(going.at(-1)!.across * -side + 0.2);
@@ -315,4 +315,17 @@ test('a gybe works the same at a standstill with the sail let out', () => {
   expect(countMoves(seen)).toBe(1);
   expect(seen.at(-1)).toMatchObject({ across: 1, move: undefined });
   expect(Math.max(...swings(seen).map(Math.abs))).toBeLessThan(6);
+});
+
+test('the sail holds still as the tail crosses the wind, whatever the moment of the frame', () => {
+  for (const framesPerSecond of [60, 144, 240]) {
+    for (let angle = 165; angle < 166; angle += 0.05) {
+      const cruise = createCruise({ seed: 1, start: { x: 0, z: 450, heading: degrees(angle) } });
+      const windsurfer = createChangingSides();
+      const seen = follow(cruise, windsurfer, { steer: 1, sail: 0 }, 1, 1 / framesPerSecond);
+      const before = seen.slice(0, seen.findIndex(({ move }) => move));
+      expect(before.length).toBeGreaterThan(0);
+      expect(Math.max(...swings(before).map(Math.abs))).toBeLessThan(0.5);
+    }
+  }
 });

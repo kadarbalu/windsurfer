@@ -32,7 +32,9 @@ const ACROSS_WIND = degrees(3);
 /** No turn changes the heading by this much more than the steering can. Only returning to the start does. */
 const LEAP = degrees(5);
 /** After a gybe the sail joins the cruise's once that is this near. */
-const NEAR = degrees(8);
+const NEAR_ENOUGH_TO_JOIN = degrees(8);
+/** The drawn sail departs this much before the tail reaches the wind. The cruise turns less than this in one of its steps. */
+const TAIL_MARGIN = degrees(0.5);
 /** How quickly the last difference between them goes away. */
 const JOINING_SECONDS = 0.15;
 
@@ -65,12 +67,12 @@ export function createChangingSides() {
   };
 
   /** Swings the sail after the cruise's, or on its own way over the nose. */
-  const swing = (state: CruiseState, offWind: number, byTheLee: boolean, seconds: number) => {
+  const swing = (state: CruiseState, offWind: number, atTail: boolean, seconds: number) => {
     const resting = Math.abs(restingSailAngle(offWind, state.sailIn));
     // From the right with the windsurfer on the left, over the nose, to the left with them on the right.
     const overNose = resting + 2 * (Math.PI - resting) * smooth((across + 1) / 2);
-    const near = Math.abs(wrapAngle(state.sailAngle - overNose)) < NEAR;
-    const joins = move === 'tack' || (move !== 'gybe' && !byTheLee && (joined || near));
+    const near = Math.abs(wrapAngle(state.sailAngle - overNose)) < NEAR_ENOUGH_TO_JOIN;
+    const joins = move === 'tack' || (move !== 'gybe' && !atTail && (joined || near));
     const goesTo = joins ? state.sailAngle : overNose;
     if (joins !== joined) apart = wrapAngle(sailAngle - goesTo);
     joined = joins;
@@ -112,9 +114,9 @@ export function createChangingSides() {
         if (move) across = cross(across, seconds, fullPace);
         if (across === goal) move = undefined;
       }
-      // The wind has come round to the other side of the tail, but not far enough for a gybe.
-      const byTheLee = windward !== goal && Math.abs(offWind) > degrees(90);
-      swing(state, offWind, byTheLee, seconds);
+      // At the tail, or past it but not far enough for a gybe, the cruise's sail may be swinging over already.
+      const atTail = Math.abs(offWind) > (windward === goal ? Math.PI - TAIL_MARGIN : degrees(90));
+      swing(state, offWind, atTail, seconds);
       return { across, move, sailAngle };
     },
   };

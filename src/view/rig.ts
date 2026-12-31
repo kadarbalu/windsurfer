@@ -13,7 +13,7 @@ const MAST_FOOT = new THREE.Vector3(0, DECK_HEIGHT, -0.15);
 const MAST_HEIGHT = 4.5;
 const BOOM_HEIGHT = 1.35;
 const BOOM_LENGTH = 2.2;
-/** Where a hand takes hold of the mast in a tack, below the boom and measured from the mast's foot. */
+/** Where a hand takes hold of the mast in a tack or gybe, below the boom and measured from the mast's foot. */
 const MAST_HOLD_HEIGHT = 1.2;
 const FULL_LEAN = degrees(11);
 /** How much further the sail leans while planing. */
