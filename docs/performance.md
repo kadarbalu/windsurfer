@@ -23,6 +23,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-27 | #12 | MacBook Air M1 (2020) | 1359 × 922, 535,000 triangles | 60 | 18 ms |
 | 2026-12-28 | #27, with #14 | MacBook Air M1 (2020) | not noted | 60 | not noted |
 | 2026-12-31 | #33 | MacBook Air M1 (2020) | 2880 × 1624, 420,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #35, gybing | MacBook Air M1 (2020) | 2880 × 1416, 203,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -143,7 +144,7 @@ For #35 the sail swings over the nose in a gybe, which again adds only script ti
 | Average time for a whole frame | 9.4 ms | 9.5 ms |
 | Slowest frame | 28 ms | 28 ms |
 
-The rate with the limit on, on the computer's own screen, has yet to be noted.
+With the limit on, on the computer's own screen, the rate stayed at 60 while gybing, and no frame took more than 18 ms.
 
 ## On a slower computer
 
