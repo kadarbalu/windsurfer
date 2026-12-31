@@ -27,6 +27,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #37 | MacBook Air M1 (2020) | 2880 × 1416, 282,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #40 | MacBook Air M1 (2020) | 2400 × 1416, 410,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #38 | MacBook Air M1 (2020), test browser | 2880 × 1626, 437,000 to 493,000 triangles | 60 | 18 ms |
+| 2026-12-31 | #39 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 1,196,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -179,6 +180,17 @@ For #38 the rig casts a shadow, from a map of 1024 × 1024 that is drawn again f
 With the limit on, on the computer's own screen, `#fps` stayed at 60 before and after, and no frame took more than 18 ms once the first five seconds were over.
 
 Slower computers get no simpler shadow. Drawn without a graphics card, a frame took about 10% longer with the shadow, and a map of half the width and height won back only about 3% of a frame. The steps to a plainer picture already make the shadow on the water cheaper, because they draw fewer pixels.
+
+For #39 the sail has creases, a sheen and a clear window, and the board a glossy hull and a gritty deck. Measured on 2026-12-31 on the MacBook Air M1, in a test browser, waiting for the graphics card after every fifth frame, so compare only within this table. The picture was 2880 × 1800, off the beach. Each version ran three times, in turns, with 200 frames a run. The times are the middle one of the three runs' medians.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Sailing camera | 14.4 ms | 14.7 ms |
+| Camera 3.4 metres away, closer than it normally stands | 10.1 ms | 11.6 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took about 200 ms.
+
+Slower computers get the same cloth and board. Drawn without a graphics card, a frame took 2% and 7% longer in two runs, which is about as much as the runs differ from each other. The new surfaces cost something only where the rig is drawn, and the steps to a plainer picture already draw fewer of those pixels.
 
 ## On a slower computer
 

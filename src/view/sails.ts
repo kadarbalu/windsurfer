@@ -17,12 +17,12 @@ export const SAILS: readonly SailColours[] = [
 ];
 
 /** The clear film in every sail's window. */
-const FILM = 0xbfe9ea;
+export const FILM = 0xbfe9ea;
 
-/** The panels from foot to head, each up to the level given, where 0 is the foot and 1 the head. */
-export const PANELS: readonly { readonly top: number; colourOn(sail: SailColours): number }[] = [
+/** The panels from foot to head, each up to the level given, where 0 is the foot and 1 the head. One of them is the `clear` window. */
+export const PANELS: readonly { readonly top: number; colourOn(sail: SailColours): number; readonly clear?: true }[] = [
   { top: 0.175, colourOn: ({ main }) => main },
-  { top: 0.4, colourOn: () => FILM },
+  { top: 0.4, colourOn: () => FILM, clear: true },
   { top: 0.5, colourOn: ({ pale }) => pale },
   { top: 0.65, colourOn: ({ accent }) => accent },
   { top: 1, colourOn: ({ main }) => main },
