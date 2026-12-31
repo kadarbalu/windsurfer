@@ -61,7 +61,7 @@ function createPattern() {
   return texture;
 }
 
-/** For shaders that use `FOAM_GLSL`. */
+/** For shaders that use `FOAM_GLSL`, which also needs the uniforms of the daylight. */
 export const createFoamUniforms = () => ({ uFoamPattern: { value: createPattern() } });
 
 export type FoamUniforms = ReturnType<typeof createFoamUniforms>;

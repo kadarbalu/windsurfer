@@ -1,12 +1,14 @@
 import * as THREE from 'three';
+import { clamp } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
-import { PREVAILING_WIND } from '../cruise/wind';
+import { PREVAILING_WIND, STRONGEST_GUST } from '../cruise/wind';
 import type { Daylight } from './daylight';
 import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
 import { FOAM_GLSL, type FoamUniforms } from './foam';
 import { NOISE_GLSL, NOISE_SLOPE_GLSL, paint } from './glsl';
 import { RIG_SHADE_GLSL, type RigShadow } from './rigShadow';
 import { SKY_GLSL } from './sky';
+import { SHORE_FOAM_REACH } from './waterChart';
 
 const RADIUS = 3500;
 const RINGS = 110;
@@ -72,6 +74,8 @@ export function createSea(
       value: new THREE.Vector2(-Math.sin(PREVAILING_WIND.from), Math.cos(PREVAILING_WIND.from)),
     },
     uRoughness: { value: 1 },
+    /** 0 in the prevailing wind, 1 in the strongest gust. */
+    uGust: { value: 0 },
   };
   const sea = new THREE.Mesh(
     createSurface(),
@@ -93,6 +97,7 @@ export function createSea(
         uniform float uTime;
         uniform vec2 uDownwind;
         uniform float uRoughness;
+        uniform float uGust;
         uniform vec3 uGlint;
         uniform vec3 uOnWater;
         varying vec3 vWorld;
@@ -104,10 +109,10 @@ export function createSea(
         ${RIG_SHADE_GLSL}
         ${FOAM_GLSL}
 
-        float depthAt(vec2 p, float charted) {
+        float depthAt(vec2 p, float chartedDepth) {
           vec2 onChart = (p - uChartArea.xy) / uChartArea.zw;
           float outside = max(max(-onChart.x, onChart.x - 1.0), max(-onChart.y, onChart.y - 1.0));
-          return mix(charted, 40.0, smoothstep(0.0, 0.03, outside));
+          return mix(chartedDepth, 40.0, smoothstep(0.0, 0.03, outside));
         }
         vec3 waterColour(float depth) {
           vec3 colour = mix(${paint(0xe4d6a8)}, ${paint(0x9fe3d2)}, smoothstep(0.0, 0.9, depth));
@@ -122,6 +127,14 @@ export function createSea(
           float b = abs(noise(p * 1.3 - uTime * 0.15 + 5.0) - 0.5);
           return (1.0 - smoothstep(0.0, 0.09, a)) * 0.6 + (1.0 - smoothstep(0.0, 0.08, b)) * 0.4;
         }
+
+        // The three larger sizes of ripples, as 'perMetre' and 'drift' below. Whitecaps ride on them too.
+        const vec2 LARGE = vec2(0.22, 0.09);
+        const vec2 MIDDLE = vec2(0.62, 0.30);
+        const vec2 SMALL = vec2(1.70, 0.90);
+        vec2 largeDrift() { return vec2(uTime * 0.45, 0.0); }
+        vec2 middleDrift() { return vec2(uTime * 0.90, 4.0); }
+        vec2 smallDrift() { return vec2(uTime * 1.70, 9.0); }
 
         // Gives the height of the ripples of one size, whose rows run across 'along'. Adds how steeply they rise to the
         // east and the south, and how far they spread the sparkle where they are too small to draw. 'perMetre' is how
@@ -157,24 +170,25 @@ export function createSea(
           return ${BRIGHTEST_SPARKLE.toFixed(4)} * (1.0 - exp(-light * ${SPARKLE.toFixed(4)}));
         }
 
-        // How much of the water whitecaps cover at a point. They are the tops of the larger ripples and move with them.
+        // How much of the water whitecaps cover at a point. They break on the tops of the larger ripples and move with them.
         // Most break where a crest of the swell lifts them, so they come and go as it passes.
-        float whitecaps(vec2 p, float size, float crest) {
-          float gust = clamp((uRoughness - 1.0) / 0.5625, 0.0, 1.0);
-          float readiness = size * (0.62 + 0.38 * gust) + 0.30 * gust * smoothstep(0.02, 0.08, size) * (1.0 - size);
-          float needed = mix(1.0, 0.81, readiness) - 0.30 * crest;
-          // The noise below never adds up to more than 1. Leaving it out saves time on calm water.
-          if (needed >= 1.0) return 0.0;
+        float whitecaps(vec2 p, float size, float crest, float pixel) {
+          // Far off a pixel holds more water than a whitecap, and they would shimmer.
+          float shown = 1.0 - smoothstep(1.5, 6.0, pixel);
+          float readiness = size * (0.62 + 0.38 * uGust) + 0.45 * uGust * smoothstep(0.02, 0.08, size) * (1.0 - size);
+          float needed = mix(0.94, 0.77, readiness) - 0.30 * crest;
+          // The noise below hardly ever adds up to this much. Leaving it out saves time on calm water and far off.
+          if (needed >= 0.88 || shown == 0.0) return 0.0;
           vec2 at = vec2(dot(p, uDownwind), dot(p, vec2(-uDownwind.y, uDownwind.x)));
-          float top = 0.28 * noise(at * vec2(0.22, 0.09) - vec2(uTime * 0.45, 0.0))
-            + 0.44 * noise(at * vec2(0.62, 0.30) - vec2(uTime * 0.90, 4.0))
-            + 0.28 * noise(at * vec2(1.70, 0.90) - vec2(uTime * 1.70, 9.0));
-          return 0.8 * smoothstep(0.0, 0.25, top - needed);
+          float top = 0.28 * noise(at * LARGE - largeDrift())
+            + 0.44 * noise(at * MIDDLE - middleDrift())
+            + 0.28 * noise(at * SMALL - smallDrift());
+          return 0.8 * shown * smoothstep(0.0, 0.25, top - needed);
         }
 
         // How much of the water foam covers near land, 'off' metres from it. 'breaking' is the size of the swell that
         // arrives there.
-        float shoreFoam(vec2 p, float off, float slope, float breaking) {
+        float shoreFoam(vec2 p, float off, float slope, float breaking, float pixel) {
           float bulge = noise(p * 0.21);
           float ragged = off + 2.6 * (0.5 - bulge) + 1.3 * (noise(p * 0.83 + 3.0) - 0.5);
           float surge = 0.5 + 0.5 * sin(uTime * 0.7 + noise(p * 0.03) * 12.0);
@@ -186,12 +200,12 @@ export function createSea(
           float behind = fract(rolling);
           float broken = smoothstep(0.30, 0.60, noise(p * 0.07 + floor(rolling) * 7.3));
           float flatBed = 1.0 - smoothstep(0.08, 0.25, slope);
-          cover += 0.95 * mix(0.35, 1.0, flatBed) * broken * smoothstep(0.0, 0.05, behind) * pow(1.0 - behind, 3.0)
-            * (1.0 - smoothstep(2.0, 12.0, off));
+          cover += 0.95 * mix(0.35, 1.0, flatBed) * broken * smoothstep(0.0, 0.05 + min(pixel / 6.0, 0.5), behind) * pow(1.0 - behind, 3.0)
+            * (1.0 - smoothstep(0.15, 0.9, off / ${SHORE_FOAM_REACH.toFixed(1)}));
           // Swell that hits rock churns the water white further out.
           float churned = (0.35 + 0.45 * surge) * (0.4 + 1.1 * bulge);
           cover += breaking * churned * exp(-max(ragged, 0.0) / 4.0);
-          return min(cover, 1.0);
+          return min(cover, 1.0) * (1.0 - smoothstep(0.7, 1.0, off / ${SHORE_FOAM_REACH.toFixed(1)}));
         }
 
         void main() {
@@ -207,9 +221,9 @@ export function createSea(
           float detail = uRoughness / (1.0 + distance * 0.012);
           vec2 slope = vec2(0.0);
           float spread = ${LEAST_SPREAD.toFixed(4)};
-          float h = addRipples(slope, spread, uDownwind, vec2(0.22, 0.09), vec2(uTime * 0.45, 0.0), 0.50, detail, pixel);
-          h += addRipples(slope, spread, uDownwind, vec2(0.62, 0.30), vec2(uTime * 0.90, 4.0), 0.26, detail, pixel);
-          h += addRipples(slope, spread, uDownwind, vec2(1.70, 0.90), vec2(uTime * 1.70, 9.0), 0.11, detail, pixel);
+          float h = addRipples(slope, spread, uDownwind, LARGE, largeDrift(), 0.50, detail, pixel);
+          h += addRipples(slope, spread, uDownwind, MIDDLE, middleDrift(), 0.26, detail, pixel);
+          h += addRipples(slope, spread, uDownwind, SMALL, smallDrift(), 0.11, detail, pixel);
           // The finest ones only tilt the surface, so the water keeps its colours. They answer most to gusts, but hardly
           // show where the swell is small, so the sheltered side stays calm. Each size runs a little aside, or their
           // rows would line up.
@@ -242,8 +256,11 @@ export function createSea(
           // The brighter the water already is, the less this adds, or an orange sunset would turn yellow.
           colour += uGlint * (1.0 - min(colour, 1.0)) * (uLampShine * (1.0 - shade) * sparkle(slope, view, spread));
 
-          float cover = whitecaps(vWorld.xz, charted.y, swell.x);
-          if (charted.z < 13.0) cover = max(cover, shoreFoam(vWorld.xz, charted.z, depth / max(charted.z, 0.5), charted.w));
+          float cover = whitecaps(vWorld.xz, charted.y, swell.x, pixel);
+          if (charted.z < ${SHORE_FOAM_REACH.toFixed(1)}) {
+            float slope = depth / max(charted.z, 0.5);
+            cover = max(cover, shoreFoam(vWorld.xz, charted.z, slope, charted.w, pixel));
+          }
           colour = mix(colour, foamColour(shade), foamAt(vWorld.xz, across, down, cover));
 
           float haze = 1.0 - exp(-pow(distance / 1700.0, 1.6));
@@ -261,7 +278,9 @@ export function createSea(
     update(state: CruiseState, seconds: number) {
       uniforms.uTime.value += seconds;
       // Gusts roughen the water.
-      uniforms.uRoughness.value = (state.wind.speed / PREVAILING_WIND.speed) ** 2;
+      const strength = state.wind.speed / PREVAILING_WIND.speed;
+      uniforms.uRoughness.value = strength ** 2;
+      uniforms.uGust.value = clamp((strength - 1) / STRONGEST_GUST, 0, 1);
       sea.position.set(state.position.x, 0, state.position.z);
       uniforms.uMiddle.value.set(state.position.x, state.position.z);
     },
