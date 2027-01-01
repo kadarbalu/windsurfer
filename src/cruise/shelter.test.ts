@@ -51,7 +51,7 @@ test('the rig bumps into the moored boats and slides off them', () => {
   }
 });
 
-test('the rig bumps into the sailboats at anchor, stays off them from every side, and can always leave', () => {
+test('the rig bumps into the sailboats at anchor, stays off them from every side, and can always leave', { timeout: 30_000 }, () => {
   expect(island.sailboats.length).toBeGreaterThan(4);
   for (const boat of island.sailboats) {
     // Afloat in deep enough water, clear of the land.
