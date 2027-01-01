@@ -3,7 +3,7 @@ import { clamp, degrees, easing, smooth, wrapAngle } from '../angles';
 import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import { createBoard } from './board';
-import type { BoardDesign } from './boards';
+import { BOARDS, type BoardDesign } from './boards';
 import { createBody, type BodyModel } from './body';
 import { createBoom } from './boom';
 import type { Daylight } from './daylight';
@@ -31,7 +31,7 @@ const FULL_BANK = degrees(9);
 const BANK_SECONDS = 0.3;
 
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
-export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: BodyModel, rigShadow: RigShadow, design: BoardDesign) {
+export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: BodyModel, rigShadow: RigShadow) {
   // A scene within the scene, so that its shadow can be drawn without going through the whole island.
   const rig = new THREE.Scene();
   const swingingSail = new THREE.Group();
@@ -40,9 +40,10 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   const { boom, hangLines } = createBoom(daylight);
   swingingSail.add(cloth, createMast(), boom);
   const windsurfer = createWindsurfer(createBody(bodyModel, daylight));
-  const { board, fin } = createBoard(daylight, design);
-  rig.add(board, swingingSail, windsurfer.figure);
-  rigShadow.castBy(rig, { underwater: fin, clear: film });
+  // All of them from the start, so that another one shows at once.
+  const boards = BOARDS.map((design) => ({ design, ...createBoard(daylight, design) }));
+  rig.add(...boards.map(({ board }) => board), swingingSail, windsurfer.figure);
+  rigShadow.castBy(rig, { underwater: boards.map(({ fin }) => fin), clear: film });
   scene.add(rig);
 
   const chooseSail = (sail: SailColours) => {
@@ -50,6 +51,10 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
     windsurfer.dress(sail);
   };
   chooseSail(SAILS[0]!);
+  const chooseBoard = (chosen: BoardDesign) => {
+    for (const { design, board } of boards) board.visible = design === chosen;
+  };
+  chooseBoard(BOARDS[0]!);
 
   const hands = [new THREE.Vector3(), new THREE.Vector3()] as const;
   const mastHolds = [new THREE.Vector3(), new THREE.Vector3()] as const;
@@ -66,6 +71,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   return {
     /** Gives the sail other colours, and the windsurfer clothes to match. */
     chooseSail,
+    /** Puts another board under the windsurfer's feet. */
+    chooseBoard,
     /** What the rig's shadow is drawn from. */
     figure: rig,
     update(state: CruiseState, stance: Stance, seconds: number) {

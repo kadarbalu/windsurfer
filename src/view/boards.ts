@@ -13,6 +13,8 @@ export interface BoardDesign {
   readonly rails: { readonly over: number; readonly under: number; readonly underTail: number };
   /** GLSL that sets `colour` at `at`, in metres, where `inside` is how far it is from the edge. Underneath that is negative. It may use `band` and `noise`. */
   readonly paintwork: string;
+  /** The same paint for a small picture from above: a colour and the marks on it, as SVG paths in metres. Fine lines are wider there, or left out. */
+  readonly picture: { readonly colour: number; readonly marks: readonly { readonly path: string; readonly colour: number }[] };
   /** Where the deck pad begins and ends, and how far inside the edge it stays. */
   readonly pad: { readonly from: number; readonly to: number; readonly inset: number; readonly colour: number; readonly grooves: Grooves };
   /** Where the slot for the mast begins and ends. */
@@ -39,7 +41,7 @@ interface FinShape {
 const both = (x: number, z: number, turn = 0) => [{ x: -x, z, turn: -turn }, { x, z, turn }];
 
 /**
- * The boards. The first is the one a cruise begins with.
+ * The boards. The first is the one a cruise begins with unless the player chooses another.
  *
  * The windsurfer's steps are the same on all of them, so each is flat from 0.62 metres in front of the middle of the
  * rig to where the back foot stands, and its straps stay out of the way of the feet.
@@ -60,6 +62,15 @@ export const BOARDS: readonly BoardDesign[] = [
       // The tail the same.
       colour = mix(colour, ${paint(0x14708a)}, band(at.z, 1.09, 9.0));
       colour = mix(colour, ${paint(0xe3a83c)}, band(at.z, 1.055, 1.07));`,
+    picture: {
+      colour: 0xfff6e4,
+      marks: [
+        { path: 'M0 -.7Q.18 -.862 .36 -.907V-2H-.36V-.907Q-.18 -.862 0 -.7Z', colour: 0xe3a83c },
+        { path: 'M0 -.78Q.18 -.942 .36 -.987V-2H-.36V-.987Q-.18 -.942 0 -.78Z', colour: 0x14708a },
+        { path: 'M-.4 1.03H.4V2H-.4Z', colour: 0xe3a83c },
+        { path: 'M-.4 1.09H.4V2H-.4Z', colour: 0x14708a },
+      ],
+    },
     pad: { from: -0.6, to: 1.03, inset: 0.058, colour: 0xc3d5d3, grooves: 'diamonds' },
     slot: { from: -0.29, to: -0.045 },
     straps: [...both(0.26, 0.42, 0.04), ...both(0.19, 0.89, 0.2)],
@@ -80,6 +91,13 @@ export const BOARDS: readonly BoardDesign[] = [
       colour = mix(colour, ${paint(0xe08a2e)}, band(slant, -0.79, -0.735));
       // Charcoal underneath.
       colour = mix(colour, ${paint(0x2c3740)}, band(inside, -9.0, -0.02));`,
+    picture: {
+      colour: 0xfdfcf8,
+      marks: [
+        { path: 'M-.3 -.805L.3 -1.255V-1.045L-.3 -.595Z', colour: 0x2c3740 },
+        { path: 'M-.3 -.565L.3 -1.015V-.96L-.3 -.51Z', colour: 0xe08a2e },
+      ],
+    },
     pad: { from: -0.56, to: 0.995, inset: 0.03, colour: 0x9da9ad, grooves: 'squares' },
     slot: { from: -0.25, to: -0.05 },
     straps: [...both(0.235, 0.475, 0.06), { x: 0, z: 0.865 }],
@@ -99,6 +117,13 @@ export const BOARDS: readonly BoardDesign[] = [
       colour = mix(colour, ${paint(0xa67c48)} * (0.82 + 0.3 * grain), band(abs(at.x), -1.0, 0.026));
       colour = mix(colour, ${paint(0x1f4f78)}, band(abs(at.x), 0.04, 0.05));
       colour = mix(colour, ${paint(0x1f4f78)}, band(inside, 0.03, 0.042));`,
+    picture: {
+      colour: 0xf8ebcd,
+      marks: [
+        { path: 'M-.07 -3H.07V2H-.07Z', colour: 0x1f4f78 },
+        { path: 'M-.035 -3H.035V2H-.035Z', colour: 0xa67c48 },
+      ],
+    },
     pad: { from: -0.72, to: 1.16, inset: 0.046, colour: 0xd9c49a, grooves: 'planks' },
     slot: { from: -0.34, to: -0.045 },
     straps: [...both(0.252, 0.42, 0.05), ...both(0.175, 0.98, 0.16)],

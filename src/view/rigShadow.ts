@@ -172,14 +172,14 @@ export function createRigShadow(daylight: Daylight) {
       shadeMaterial(material, RIG_SHADE_GLSL, 'rigShade(vShadedAt)', uniforms);
     },
     /**
-     * Lets the parts of the rig cast the shadow, and catch it from each other. The part that is
-     * `underwater` casts none. The `clear` one casts a faint one outside the rig, and none on it, where it would hardly show.
+     * Lets the parts of the rig cast the shadow, and catch it from each other. The parts that are
+     * `underwater` cast none. The `clear` one casts a faint one outside the rig, and none on it, where it would hardly show.
      */
-    castBy(rig: THREE.Object3D, { underwater, clear }: { underwater: THREE.Object3D; clear: THREE.Mesh }) {
+    castBy(rig: THREE.Object3D, { underwater, clear }: { underwater: readonly THREE.Object3D[]; clear: THREE.Mesh }) {
       const materials = new Set<THREE.Material>();
       rig.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return;
-        if (part !== underwater && part !== clear) part.layers.enable(CASTERS);
+        if (!underwater.includes(part) && part !== clear) part.layers.enable(CASTERS);
         materials.add(part.material);
       });
       const faint = new THREE.Mesh(clear.geometry, clearSilhouette);

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Windsurfer</title>
-    <meta name="claude:search" content="A relaxed 3D windsurfing game. Steer a windsurfer around a small island with the arrow keys, pull the sail in for speed, and drag the mouse to look around. Choose the colours of your sail. Meet seagulls, dolphins and sailboats at anchor. Wind, water and gull sounds that can be muted. The light moves from late afternoon through sunset, a moonlit night and morning. Bright, stylised blue water, green hills, pale cliffs and a colourful sail. Also known as a sailing or surfing cruise game." />
+    <meta name="claude:search" content="A relaxed 3D windsurfing game. Steer a windsurfer around a small island with the arrow keys, pull the sail in for speed, and drag the mouse to look around. Choose the colours of your sail and one of three boards: a freeride, a wave board or a longboard. Meet seagulls, dolphins and sailboats at anchor. Wind, water and gull sounds that can be muted. The light moves from late afternoon through sunset, a moonlit night and morning. Bright, stylised blue water, green hills, pale cliffs and a colourful sail. Also known as a sailing or surfing cruise game." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb4d8; }
@@ -34,13 +34,20 @@
       }
       #title p { margin: 0; max-width: 34em; }
       #title [hidden] { display: none; }
-      #title fieldset { display: flex; align-items: end; gap: 6px; margin: 0; padding: 0; border: 0; }
+      #choices { display: flex; flex-flow: column; align-items: start; gap: 18px; }
+      #title fieldset { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
       #title legend { padding: 0; margin-bottom: 8px; }
       #title label { position: relative; padding: 8px 10px 6px; border-radius: 12px; cursor: pointer; }
       #title label:hover { background: #ffffff26; }
       #title label:has(:checked) { background: #ffffff40; box-shadow: inset 0 0 0 2px #fff; }
       #title label:has(:focus-visible), #title button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
-      #title label svg { display: block; height: 58px; }
+      #title label svg { display: block; }
+      #sails svg { height: 58px; }
+      /* As wide as the board is long, at the same scale for all. */
+      #boards svg { width: calc(var(--length) * clamp(20px, 7vw, 36px)); overflow: visible; }
+      /* So that a blue nose stands out from the sea. */
+      #boards .rim { fill: none; stroke: #ffffffd9; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+      #boards label { padding-block: 10px; }
       #title input { position: absolute; opacity: 0; }
       #title button {
         padding: 11px 20px; border: 0; border-radius: 12px; background: #fff; color: #06324a; font: inherit; font-weight: 650; cursor: pointer;
@@ -52,6 +59,14 @@
         width: fit-content; max-width: min(92vw, 860px); box-sizing: border-box; padding: 12px 20px; border-radius: 16px; background: #06324a99;
         color: #fff; font: 500 16px/1.5 system-ui, sans-serif; list-style: none; pointer-events: none;
       }
+      @media (max-height: 600px) {
+        #title { gap: 10px; padding-block: 16px; }
+        #title h1 { font-size: min(8.5vw, 14vh); }
+        #title button { padding-block: 7px; }
+        #choices { gap: 8px; }
+        #sails svg { height: 44px; }
+        #boards svg { width: calc(var(--length) * clamp(20px, 4vw, 30px)); }
+      }
       @media (max-height: 520px) {
         #hints { bottom: 8px; gap: 2px 14px; padding: 6px 14px; font-size: 13px; }
       }
@@ -62,9 +77,14 @@
     <main id="title">
       <h1>Windsurfer</h1>
       <p role="status">Drawing the island…</p>
-      <fieldset hidden>
-        <legend>Choose your sail <kbd>←</kbd> <kbd>→</kbd></legend>
-      </fieldset>
+      <div id="choices" hidden>
+        <fieldset id="sails">
+          <legend>Choose your sail <kbd>←</kbd> <kbd>→</kbd></legend>
+        </fieldset>
+        <fieldset id="boards">
+          <legend>Choose your board <kbd>B</kbd></legend>
+        </fieldset>
+      </div>
       <button type="button" hidden>Start sailing <kbd>Enter</kbd></button>
     </main>
     <canvas aria-label="A windsurfer off the island"></canvas>

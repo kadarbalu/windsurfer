@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createChangingSides } from '../cruise/changingSides';
 import type { CruiseState } from '../cruise/cruise';
-import { BOARDS } from './boards';
+import { BOARDS, type BoardDesign } from './boards';
 import type { BodyModel } from './body';
 import { createChaseCamera } from './camera';
 import { createDaylight } from './daylight';
@@ -37,14 +37,15 @@ export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
   const foam = createFoamUniforms();
   const sea = createSea(scene, swell, daylight, rigShadow, foam);
   const land = createLand(scene, rigShadow);
-  const design = BOARDS[0]!;
-  const wake = createWake(scene, swell, daylight, rigShadow, foam, design);
+  const wake = createWake(scene, swell, daylight, rigShadow, foam);
   const changingSides = createChangingSides();
-  const rig = createRig(scene, daylight, bodyModel, rigShadow, design);
-  const spray = createSpray(scene, daylight, design);
+  const rig = createRig(scene, daylight, bodyModel, rigShadow);
+  const spray = createSpray(scene, daylight);
   const sailboats = createSailboats(scene);
   const seagulls = createSeagulls(scene);
   const dolphins = createDolphins(scene, daylight);
+
+  let board = BOARDS[0]!;
 
   let size = { width: 1, height: 1, pixelRatio: 1 };
   let { sharpest, sharpness } = RICHNESS[0]!;
@@ -62,6 +63,14 @@ export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
       fit();
     },
     chooseSail: rig.chooseSail,
+    chooseBoard(chosen: BoardDesign) {
+      board = chosen;
+      rig.chooseBoard(chosen);
+    },
+    /** The board in the picture. */
+    get board() {
+      return board;
+    },
     /** Takes the camera from the title to its place behind the windsurfer. */
     leaveTitle: title.leave,
     /** How many triangles the last frame drew. */
@@ -83,9 +92,9 @@ export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
       land.update(state, daylight);
       swell.update(state);
       sea.update(state, seconds);
-      wake.update(state, seconds);
+      wake.update(state, board, seconds);
       rig.update(state, changingSides.update(state, seconds), seconds);
-      spray.update(state, seconds);
+      spray.update(state, board, seconds);
       sailboats.update(state, daylight);
       seagulls.update(state);
       dolphins.update(state, seconds);

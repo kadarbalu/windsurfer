@@ -23,10 +23,7 @@ export function createWake(
   daylight: Daylight,
   rigShadow: RigShadow,
   foam: FoamUniforms,
-  { outline }: BoardDesign,
 ) {
-  const stern = outline.tail - UNDER_TAIL;
-  const halfStern = outline.halfWidth(stern);
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -87,7 +84,9 @@ export function createWake(
   scene.add(mesh);
 
   return {
-    update(state: CruiseState, seconds: number) {
+    update(state: CruiseState, { outline }: BoardDesign, seconds: number) {
+      const stern = outline.tail - UNDER_TAIL;
+      const halfStern = outline.halfWidth(stern);
       for (const point of trail) point.age += seconds;
       const forwardX = Math.sin(state.heading);
       const forwardZ = -Math.cos(state.heading);
