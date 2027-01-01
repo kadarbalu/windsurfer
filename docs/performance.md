@@ -33,6 +33,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2027-01-01 | #55 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 502,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #56 | MacBook Air M1 (2020), test browser | 2880 × 1416, 479,000 to 557,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #57 | MacBook Air M1 (2020), test browser | 2880 × 1416, 506,000 to 584,000 triangles | 60 | 18 ms |
+| 2027-01-01 | #60, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 329,000 to 703,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -254,6 +255,10 @@ For #58 the board has a new shape, a deck pad, padded footstraps, a slot and joi
 
 With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 19 ms once the first five seconds were over. In those one frame took 151 ms.
 
+For #60 the finished windsurfer, boom and boards were measured together on 2027-01-01, on the MacBook Air M1's own screen with its limit of 60 on, in a visible test browser at 2880 × 1800. The rig sailed about 3.5 seconds past each of the ten places with the longboard. The rate was 60.0 at every one, and no frame was skipped. The heaviest by triangles are the pine cove (703,000), the sea arch (615,000), the beach (613,000) and the limestone cliffs (599,000). The first half second at each place isn't counted.
+
+The page is 1,321 kB, or 540 kB compressed. Opened from the disk, the title shows after about 0.06 s, and the picture behind it moves after about 2.7 s, where it took 2.2 s for #42. The new boom and the three boards add about 0.1 s of that, next to the page as it was just before them. Fitting the hair to the head takes about 0.4 s, most of it spent on finding the skin below each strand, so that is the first place to look if opening has to be faster.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and land shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.
@@ -276,3 +281,5 @@ For #42 the effects of the new look were left out one at a time, to see whether 
 | Everything new in the water's and rig's shading | 27 to 33% |
 
 The steps leave out none of them. The last row is an upper limit: without its foam, shadow and sparkle the sea would plainly look different, and fewer shadow samples would give a blocky edge. Side by side off the beach, the four steps as they are look alike apart from their sharpness. Drawing fewer pixels already makes them all cheaper: a frame of about 13 ms takes 5.3 to 5.8 ms at step 2 and 4.2 to 4.7 ms at step 3. At those two steps, leaving out the very finest ripples saved 2% or less. Leaving out both sizes made the water near the board look visibly smoother, so it would not go by unnoticed.
+
+For #60 the four steps were compared again off the beach, with each of the three boards. In still pictures they look alike apart from their sharpness. The finest grooves of the deck pads fade at steps 2 and 3 without leaving a pattern of their own.
