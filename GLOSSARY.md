@@ -64,6 +64,10 @@ _Avoid_: Lap, circuit
 A distinct place on or near the island worth sailing to see, such as the lighthouse or the sea arch.
 _Avoid_: Checkpoint, objective
 
+**Scenery**:
+Everything on and around the island that the windsurfer sails past but doesn't ride or control: the ground, plants, rocks, buildings, landmarks and boats. The water, sky and wildlife are not part of it.
+_Avoid_: Surrounding objects, environment, props
+
 **Sheltered side**:
 The stretch of coast protected from the prevailing wind, with calm water and coves.
 _Avoid_: Easy side
