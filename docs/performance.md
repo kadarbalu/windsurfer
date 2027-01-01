@@ -32,6 +32,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #42, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 234,000 to 613,000 triangles | 60 | 19 ms |
 | 2027-01-01 | #55 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 502,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #56 | MacBook Air M1 (2020), test browser | 2880 × 1416, 479,000 to 557,000 triangles | 60 | 18 ms |
+| 2027-01-01 | #57 | MacBook Air M1 (2020), test browser | 2880 × 1416, 506,000 to 584,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -234,6 +235,15 @@ For #56 the windsurfer has a new cap, sunglasses and hair. Measured on 2027-01-0
 | Camera 0.75 metres from the head | 11.8 ms | 11.9 ms |
 
 With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took 167 ms.
+
+For #57 the boom has a clamp, a tail piece, grips, harness lines and a rope to the sail's corner. They add about 14,000 triangles and 10 draw calls to the picture, and as many again to the rig's shadow. Measured on 2027-01-01 on the MacBook Air M1 in a test browser, without the wake, spray and wildlife, waiting for the graphics card after every third frame, so compare only within this table. The picture was 2880 × 1800. The times are the median of 8 blocks of 30 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Sailing camera | 11.8 ms | 12.2 ms |
+| Camera 2 metres from the boom | 12.2 ms | 12.3 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took up to 317 ms, and up to 300 ms with the old boom on the same day. In one earlier run, right after other heavy work, the game went to its first plainer step in those seconds. It didn't in the four runs after that.
 
 ## On a slower computer
 

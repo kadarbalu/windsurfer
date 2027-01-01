@@ -22,6 +22,9 @@ const TALLER = 0.11;
 const OVER_BOOM = 1.2;
 /** How far the hands come around the mast from their own sides. */
 const AROUND_MAST = 0.4;
+/** How far below the boom, and out from the sail, a hand goes between the boom and the mast. */
+const BELOW_BOOM = 0.08;
+const AROUND_LINE = 0.1;
 const SHOULDER_WIDTH = 0.17;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -145,9 +148,10 @@ export function createWindsurfer(body: Body) {
         // From the boom to the mast, around with the mast in hand, and on to the boom on the other side.
         const onMast = (gybing ? mastGripInGybe : mastGripInTack)(along);
         hold.at.copy(hands[role]!).lerp(mastHolds[(end + 1) / 2]!, onMast);
-        // On its way it goes below the boom.
+        // On its way it goes below the boom and around the harness line, moving off quickly to clear its strap.
         const free = Math.sin(Math.PI * onMast);
-        hold.at.y -= 0.08 * free;
+        hold.at.y -= BELOW_BOOM * free ** 0.6;
+        hold.at.addScaledVector(windward, AROUND_LINE * free ** 0.6);
         hold.onMast = onMast;
         hold.closed = 1 - free;
 

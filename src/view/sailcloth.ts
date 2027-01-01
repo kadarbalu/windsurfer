@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { degrees } from '../angles';
 import type { Daylight } from './daylight';
 import { NOISE_GLSL, NOISE_SLOPE_GLSL } from './glsl';
 import { finish } from './gloss';
 import { FILM, PANELS, type SailColours } from './sails';
-import { MAST_HEIGHT } from './spars';
+import { createSheet, steps } from './sheet';
+import { BOOM_HEIGHT, MAST_HEIGHT } from './spars';
 
 const SAIL_FOOT = 0.42;
+/** How much lower the foot is at the back than at the mast. */
+const FOOT_DROP = 0.16;
 const ROWS = 40;
 const COLUMNS = 20;
 
@@ -20,7 +24,7 @@ const sailPoint = (level: number, back: number) => {
   const up = level + 0.09 * back * Math.sin(Math.PI * level);
   return new THREE.Vector3(
     sailBelly(up, back),
-    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - 0.16 * back * (1 - up),
+    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - FOOT_DROP * back * (1 - up),
     back * sailWidth(up),
   );
 };
@@ -60,6 +64,41 @@ function createPanel(bottom: number, top: number) {
   return panel;
 }
 
+/**
+ * The tip of the sail's back corner, which the boom's end pulls on. It is just behind the back edge, and the cloth
+ * never curves to either side there, so it stays in place however the sail fills.
+ */
+export const CORNER = new THREE.Vector3(0, BOOM_HEIGHT, 1.86);
+/** The patch that strengthens the corner: how far it reaches over the cloth, in metres, and how wide it opens on either side. */
+const PATCH = { reach: 0.25, opens: degrees(62), thickness: 0.004 } as const;
+
+/** How far the cloth is to the side at a height above the mast's foot, `behind` metres behind the mast. */
+function clothAside(height: number, behind: number) {
+  let [up, back] = [0, 1];
+  for (let i = 0; i < 8; i++) {
+    up = (height - SAIL_FOOT + FOOT_DROP * back) / (MAST_HEIGHT - SAIL_FOOT + FOOT_DROP * back);
+    back = Math.min(1, behind / sailWidth(up));
+  }
+  return sailBelly(up, back);
+}
+
+/** The corner's patch, on both sides of the cloth. Its `uv` are metres from the tip and along the arc there. */
+function createPatch() {
+  const places = steps(0.008, PATCH.reach, 14).map((reach) => steps(-PATCH.opens, PATCH.opens, 16).map((angle) => [reach, angle] as const));
+  const uv = places.map((row) => row.map(([reach, angle]) => [reach, reach * angle]));
+  const sides = [-1, 1].map((side) => {
+    const rows = places.map((row) =>
+      row.map(([reach, angle]) => {
+        const height = CORNER.y + reach * Math.sin(angle);
+        const behind = CORNER.z - reach * Math.cos(angle);
+        return new THREE.Vector3(clothAside(height, behind) + side * PATCH.thickness, height, behind);
+      }),
+    );
+    return createSheet(rows, { extra: { uv } });
+  });
+  return mergeGeometries(sides);
+}
+
 /** What creases the cloth. Its places are in metres behind the mast and above its foot. */
 const CREASES_VARYINGS = /* glsl */ `
   varying vec2 vOnSail;
@@ -83,7 +122,7 @@ const CREASES_GLSL = /* glsl */ `
     vec3 crinkle = noiseAndSlope(vec2(at.x * 9.0 + at.y * 5.0, at.y * 11.0 - at.x * 6.0));
     slope += 0.005 * vec2(crinkle.y * 9.0 - crinkle.z * 6.0, crinkle.y * 5.0 + crinkle.z * 11.0);
     // Where the boom's end pulls on the cloth, creases fan out from it.
-    vec2 pulled = at - vec2(1.85, 1.3);
+    vec2 pulled = at - vec2(${CORNER.z.toFixed(4)}, ${CORNER.y.toFixed(4)});
     float away = max(length(pulled), 0.1);
     float pull = smoothstep(0.1, 0.35, away) * (1.0 - smoothstep(0.4, 1.3, away));
     if (pull > 0.0) {
@@ -146,6 +185,23 @@ export function createSail(daylight: Daylight) {
   // Tape along the back edge of the window, where the film would end unseen.
   const edge = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => sailPoint(THREE.MathUtils.lerp(pane.bottom, pane.top, i / 8), 1)));
   sail.add(new THREE.Mesh(new THREE.TubeGeometry(edge, 16, 0.009, 5), batten));
+
+  // Three layers of heavy cloth, each smaller than the one below it and sewn down along its edge.
+  const patch = new THREE.MeshStandardMaterial({ color: 0x2c4256, side: THREE.DoubleSide, roughness: 0.7 });
+  finish(patch, daylight, {
+    varyings: 'varying vec2 vFromTip;',
+    vertex: 'vFromTip = uv;',
+    surface: /* glsl */ `
+      float pixel = max(fwidth(vFromTip.x), 0.00001);
+      float layers = vFromTip.x / ${(PATCH.reach / 3).toFixed(4)};
+      diffuseColor.rgb *= 1.1 - 0.08 * floor(layers);
+      float row = abs(fract(layers) - 0.88) * ${(PATCH.reach / 3).toFixed(4)};
+      float dash = mix(smoothstep(0.1, 0.25, abs(fract(vFromTip.y / 0.009) - 0.5)), 0.7, smoothstep(0.0015, 0.004, pixel));
+      float thread = (1.0 - smoothstep(0.0008, 0.0008 + pixel, row)) * min(1.0, 0.002 / pixel) * dash;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.66), 0.8 * thread);`,
+    gloss: 0.3,
+  });
+  sail.add(new THREE.Mesh(createPatch(), patch));
 
   const paint = (chosen: SailColours) => {
     let at = 0;
