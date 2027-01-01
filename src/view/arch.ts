@@ -40,7 +40,7 @@ export function createArch() {
   }
   const rock = new THREE.BufferGeometry();
   rock.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  rock.setAttribute('uses', new THREE.Float32BufferAttribute(new Float32Array((points.length / 3) * 2), 2));
+  rock.setAttribute('uses', new THREE.Float32BufferAttribute(new Float32Array((points.length / 3) * 4), 4));
   rock.setIndex(faces);
   rock.computeVertexNormals();
   const arch = new THREE.Mesh(rock, createGroundMaterial());

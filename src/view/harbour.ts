@@ -70,7 +70,8 @@ const createBollard = (x: number, y: number, z: number) =>
 /** The harbour below the village: quay, piers, lamps and moored boats. */
 export function createHarbour() {
   const { quay, piers, boats } = island;
-  const shapes = [...createQuay(), ...piers.flatMap(createPier)];
+  const stonework = [...createQuay(), ...piers.flatMap(createPier)];
+  const shapes: THREE.BufferGeometry[] = [];
 
   const lamps: THREE.Vector3Like[] = [];
   const addLamp = (x: number, z: number, ground: number) => {
@@ -90,5 +91,5 @@ export function createHarbour() {
     shapes.push(...put(createBoat(style), { x, z }, 0, -heading));
   });
   // Just above the highest paving, so that light can lie on it.
-  return { shapes, lamps, pavingHeight: Math.max(quay.height, ...piers.map(({ height }) => height)) + 0.15 };
+  return { stonework, shapes, lamps, pavingHeight: Math.max(quay.height, ...piers.map(({ height }) => height)) + 0.15 };
 }

@@ -16,6 +16,7 @@ import { createRuins } from './ruins';
 import { PAINTED, createPainted } from './shapes';
 import { createTerraces } from './terraces';
 import { createVillage } from './village';
+import { WASHED_BOULDER, WASHED_WALL } from './waterline';
 
 /** Rowing boats pulled up on the sand of the pine cove, on land that already stops the rig. */
 function createBeachedBoats() {
@@ -45,26 +46,27 @@ export function createLand(scene: THREE.Scene, rigShadow: RigShadow) {
   );
   const buildings = [...village.buildings, ...lighthouse.buildings, ruins.site];
   const planting = createPlanting(buildings, terraces.olives);
-  const ground = createGround();
+  const ground = createGround(planting.pines);
   const arch = createArch();
   // Close to the shore the rig's shadow reaches the beach, the quay and the arch. Boats and dolphins share the painted material.
-  for (const material of [ground.material, arch.material, PAINTED]) rigShadow.fallOn(material);
+  for (const material of [ground.material, arch.material, PAINTED, WASHED_BOULDER, WASHED_WALL]) rigShadow.fallOn(material);
   scene.add(
     ground,
     arch,
     createPainted(village.walls),
+    createPainted(harbour.stonework, WASHED_WALL),
     createPainted(harbour.shapes),
     createPainted(terraces.shapes),
     createPainted(createBeachedBoats()),
     createPainted(lighthouse.shapes),
     createPainted(ruins.shapes),
-    ...planting.map(({ drawn }) => drawn),
+    ...planting.pieces.map(({ drawn }) => drawn),
     ...lamplight.parts,
     ...lighthouse.parts,
   );
   return {
     setRichness({ finePlants }: Richness) {
-      for (const piece of planting) piece.drawFinelyWithin(finePlants);
+      for (const piece of planting.pieces) piece.drawFinelyWithin(finePlants);
     },
     update(state: CruiseState, daylight: Daylight) {
       lamplight.update(daylight);

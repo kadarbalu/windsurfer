@@ -19,9 +19,9 @@ const HYSTERESIS = 0.08;
 const PIECE = 150;
 
 /** Draws many copies of a shape at once, each turned and tinted a little differently, around a middle. */
-function copyTo(shape: THREE.BufferGeometry, spots: readonly Spot[], middle: THREE.Vector3, seed: number) {
+function copyTo(shape: THREE.BufferGeometry, material: THREE.Material, spots: readonly Spot[], middle: THREE.Vector3, seed: number) {
   const random = createRandom(seed);
-  const copies = new THREE.InstancedMesh(shape, PAINTED, spots.length);
+  const copies = new THREE.InstancedMesh(shape, material, spots.length);
   const place = new THREE.Object3D();
   const tint = new THREE.Color();
   spots.forEach(({ x, y, z, size }, i) => {
@@ -48,6 +48,7 @@ export function plantAlong(
   shapeOf: (random: Random, detail: Detail) => THREE.BufferGeometry,
   spots: readonly Spot[],
   seed: number,
+  material: THREE.Material = PAINTED,
 ): Planted[] {
   const pieces = new Map<string, { readonly seed: number; readonly members: Spot[] }>();
   for (const spot of spots) {
@@ -64,7 +65,7 @@ export function plantAlong(
     drawn.position.copy(middle);
     // The same random numbers for both, so that little changes when one takes over from the other.
     const [near, far] = (['near', 'far'] as const).map((detail) =>
-      copyTo(shapeOf(createRandom(pieceSeed), detail), members, middle, pieceSeed),
+      copyTo(shapeOf(createRandom(pieceSeed), detail), material, members, middle, pieceSeed),
     );
     drawn.addLevel(near!, 0).addLevel(far!, 0, HYSTERESIS);
     const drawFinelyWithin = (metres: number) => {
