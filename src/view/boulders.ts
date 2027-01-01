@@ -18,8 +18,7 @@ function createBall(detail: number) {
   ball.deleteAttribute('uv');
   return mergeVertices(ball);
 }
-const BALLS = { near: createBall(5), far: createBall(1), pebble: createBall(1) };
-type Fineness = keyof typeof BALLS;
+const BALLS = { near: createBall(5), far: createBall(1) };
 
 const randomWay = (random: Random) =>
   new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(2).normalize();
@@ -37,8 +36,8 @@ function blockSides(random: Random, taper: number, knocks: number): Side[] {
 }
 
 /** A stone between its sides, about 2 across. Its edges are more worn the lower `crisp` is. */
-function createStone(random: Random, fineness: Fineness, sides: readonly Side[], crisp: number) {
-  const stone = BALLS[fineness].clone();
+function createStone(random: Random, detail: Detail, sides: readonly Side[], crisp: number) {
+  const stone = BALLS[detail].clone();
   const points = stone.getAttribute('position');
   const way = new THREE.Vector3();
   const start = random() * 6;
@@ -72,7 +71,7 @@ export const BOULDERS: readonly ((random: Random, detail: Detail) => THREE.Buffe
   (random, detail) => settle(createStone(random, detail, blockSides(random, 0.1, 6), 30).scale(1, 0.85, 0.85), 0.3),
   // A low, broad slab, broken off along a layer.
   (random, detail) => settle(createStone(random, detail, blockSides(random, 0.15, 5), 30).scale(1.15, 0.5, 0.85), 0.25),
-  // Worn round by the waves.
+  // Worn round by the sea.
   (random, detail) => {
     const sides = Array.from({ length: 14 }, () => ({ facing: randomWay(random), away: 0.8 + random() * 0.25 }));
     return settle(createStone(random, detail, [...sides, ...blockSides(random, 0, 0)], 7).scale(1, 0.8, 0.9), 0.2);
@@ -93,7 +92,7 @@ export const BOULDERS: readonly ((random: Random, detail: Detail) => THREE.Buffe
 
 /** A small stone, half in the ground. */
 export const createSmallStone = (random: Random) =>
-  settle(createStone(random, 'pebble', blockSides(random, 0.1, 4), 7).scale(1, 0.75, 0.8), 0.15);
+  settle(createStone(random, 'far', blockSides(random, 0.1, 4), 7).scale(1, 0.75, 0.8), 0.15);
 
 /** The same limestone as the cliffs, in finer layers that lie as the stone does, cracked and stained near the ground. Wet at the water. */
 export function createStoneMaterial() {

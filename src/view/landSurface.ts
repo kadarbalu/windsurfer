@@ -162,7 +162,7 @@ export function createLandSurface() {
         }
       }
     },
-    /** Strews fallen needles under the pines. */
+    /** Strews fallen needles under the pines. Only before the ground is first drawn. */
     layNeedles(pines: readonly Spot[]) {
       for (const { x, z, size } of pines) {
         const reach = NEEDLES_REACH * size;

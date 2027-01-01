@@ -36,15 +36,15 @@ const TOO_STEEP = 1.3;
 /** Around the pine coves the woods close in. */
 const COVES = [{ x: -495, z: 76, reach: 95 }, { x: -760, z: 5, reach: 85 }];
 
-/** Boulders lie less than this many metres from the water. */
+/** Boulders on the island lie less than this many metres from the water. */
 const BOULDERS_WITHIN = 5;
 /** Boulders are this many times as large as the sizes below, unless they would reach beyond the shoreline. */
 const BOULDER_REACH = 1.35;
 /** How far every boulder stays from the shoreline, in metres. */
 const OFF_SHORELINE = 0.1;
 
-/** No boulder would come to rest on ground that leans more than this, as the height of its `up`. */
-const TOO_STEEP_TO_REST = 0.72;
+/** No boulder would come to rest on ground whose `up` rises less than this, where 1 is level. */
+const LEAST_LEVEL_TO_REST = 0.72;
 
 const isNear = (x: number, z: number, place: Point, reach: number) => Math.hypot(x - place.x, z - place.z) < reach;
 
@@ -73,7 +73,7 @@ function setInGround(spots: readonly Spot[], surface: LandSurface, sites: readon
     const footing = surface.footingAt(x, z);
     const inland = -island.nearestLand(x, z).distance;
     const reach = Math.min(size * BOULDER_REACH, inland - OFF_SHORELINE);
-    if (!footing || footing.up.y < TOO_STEEP_TO_REST || villageAt(x, z, inland) > 0.3) return [];
+    if (!footing || footing.up.y < LEAST_LEVEL_TO_REST || villageAt(x, z, inland) > 0.3) return [];
     if (sites.some((site) => isNear(x, z, site, site.room + reach))) return [];
     const bed = surface.bedAt(footing, reach);
     return bed ? [bed] : [];

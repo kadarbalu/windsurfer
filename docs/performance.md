@@ -35,7 +35,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2027-01-01 | #57 | MacBook Air M1 (2020), test browser | 2880 × 1416, 506,000 to 584,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #60, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 329,000 to 703,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #69, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 330,000 to 821,000 triangles | 60 | 18 ms |
-| 2027-01-01 | #70, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 334,000 to 892,000 triangles | 60 | 19 ms |
+| 2027-01-01 | #70, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 334,000 to 893,000 triangles | 60 | 19 ms |
 
 ## What a frame costs
 
@@ -293,7 +293,11 @@ The tufts take the largest part of that. Fewer triangles in them hardly helped. 
 
 With the limit on, on the computer's own screen, the rate was 60.0 at all ten places, and also close to the beach, the pine cove, the boulders and the grass. No frame took more than 19 ms. The first half second at each place isn't counted.
 
-The page is 1,343 kB, or 548 kB compressed. The picture moves about 2.66 s after opening, where it took about 2.80 s before on the same day. The boulders, tufts and stones add about 0.25 s, but the island definition now skips rocks that are too far away to matter, which saves more. It gives exactly the same distances and heights as before, compared at 400,000 places.
+One square of tufts and one of stones are part of the very first frame, too small to see. Otherwise the first ones to come near held up the picture for about 25 ms, while the graphics card prepared for them.
+
+Drawn without a graphics card, close to the boulders and the grass, a frame took 4 to 12% longer in the fullest picture and 3 to 5% longer in the plainest, which draws 15% of the tufts.
+
+The page is 1,343 kB, or 548 kB compressed. The picture moves about 2.77 s after opening, where it took about 2.88 s before on the same day. The boulders, tufts and stones add about 0.25 s, but the island definition now skips rocks that are too far away to matter, which saves more. It gives exactly the same distances and heights as before, compared at 400,000 places.
 
 ## On a slower computer
 

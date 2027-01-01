@@ -4,14 +4,14 @@ import type { Detail } from './plants';
 import { RICHNESS } from './richness';
 import { PAINTED } from './shapes';
 
-/** Where one plant, boulder or parasol stands. */
+/** Where one plant, stone or parasol stands. */
 export interface Spot {
   readonly x: number;
   readonly y: number;
   readonly z: number;
   /** 1 is the size the shape was made at. */
   readonly size: number;
-  /** Which way it stands up, if not straight. */
+  /** Which way it stands up, if not straight. Whatever has this is already set into the ground at exactly this height. */
   readonly up?: THREE.Vector3;
 }
 
@@ -74,7 +74,7 @@ export function plantAlong(
   seed: number,
   material: THREE.Material = PAINTED,
 ): Planted[] {
-  const rooted = spots.map((spot) => ({ ...spot, y: spot.y - ROOTED }));
+  const rooted = spots.map((spot) => (spot.up ? spot : { ...spot, y: spot.y - ROOTED }));
   return squaresOf(rooted, PIECE).map(({ column, row, middle, reach, members }) => {
     const pieceSeed = seed + column * 101 + row * 1009;
     const drawn = new THREE.LOD();
