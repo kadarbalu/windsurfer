@@ -4,11 +4,12 @@ import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import { createBoard } from './board';
 import { createBody, type BodyModel } from './body';
+import { createBoom } from './boom';
 import type { Daylight } from './daylight';
 import type { RigShadow } from './rigShadow';
 import { createSail } from './sailcloth';
 import { SAILS, type SailColours } from './sails';
-import { boomAt, createSpars, mastAt } from './spars';
+import { boomAt, createMast, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
 
 const FLOAT_HEIGHT = 0.05;
@@ -35,7 +36,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
   const { sail: cloth, window: film, paint } = createSail(daylight);
-  swingingSail.add(cloth, createSpars());
+  const { boom, hang } = createBoom(daylight);
+  swingingSail.add(cloth, createMast(), boom);
   const windsurfer = createWindsurfer(createBody(bodyModel, daylight));
   const { board, fin } = createBoard(daylight);
   rig.add(board, swingingSail, windsurfer.figure);
@@ -51,6 +53,8 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   const hands = [new THREE.Vector3(), new THREE.Vector3()] as const;
   const mastHolds = [new THREE.Vector3(), new THREE.Vector3()] as const;
   const windward = new THREE.Vector3();
+  const down = new THREE.Vector3();
+  const sailTurn = new THREE.Quaternion();
   let time = 0;
   /** 0 with the board in the water, 1 with it planing. */
   let lift = 0;
@@ -106,10 +110,10 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
       const square = Math.max(0, Math.sin(sailAngle) * side) ** 4;
       const leaving = gybing ? smooth(4 * (1 - Math.abs(stance.across))) : 0;
       const inwards = Math.max(1 - state.sailIn, square + (1 - square) * leaving);
-      hands.forEach((hand, i) => {
-        const alongBoom = 0.5 - 0.2 * inwards + i * (0.42 - 0.12 * inwards);
-        boomAt(hand, -side, alongBoom).applyMatrix4(swingingSail.matrix);
-      });
+      const alongBoom = (hand: number) => 0.5 - 0.2 * inwards + hand * (0.42 - 0.12 * inwards);
+      hands.forEach((hand, i) => boomAt(hand, -side, alongBoom(i)).applyMatrix4(swingingSail.matrix));
+      sailTurn.copy(rig.quaternion).multiply(swingingSail.quaternion).invert();
+      hang(down.set(0, -1, 0).applyQuaternion(sailTurn), alongBoom(1), stance.across);
       mastHolds.forEach((hold, i) => mastAt(hold, i).applyMatrix4(swingingSail.matrix));
       windward.set(-Math.cos(sailAngle) * side, 0, Math.sin(sailAngle) * side);
       if (gybing) {
