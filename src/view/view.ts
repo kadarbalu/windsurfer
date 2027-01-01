@@ -100,6 +100,7 @@ export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
       dolphins.update(state, seconds);
       chase.update(state, seconds, looking);
       title.update(chase.camera, state, seconds);
+      land.showAround(chase.camera.position);
       sky.update(chase.camera.position, seconds);
       renderer.info.reset();
       rigShadow.draw(renderer, rig.figure);

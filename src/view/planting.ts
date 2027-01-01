@@ -1,13 +1,13 @@
 import { island, type Point } from '../cruise/island';
 import { createRandom, type Random } from '../random';
-import {
-  createBoulder, createBush, createCypress, createOlive, createParasol, createPine,
-} from './plants';
+import { BOULDERS, createStoneMaterial } from './boulders';
+import type { LandSurface } from './landSurface';
+import { createBush, createCypress, createOlive, createParasol, createPine } from './plants';
 import { plantAlong, type Spot } from './scattering';
 import { isLevel, type Site } from './placing';
 import { terracesAt } from './terraces';
+import { createUndergrowth } from './undergrowth';
 import { villageAt } from './village';
-import { WASHED_BOULDER } from './waterline';
 
 interface Area {
   readonly west: number;
@@ -36,19 +36,29 @@ const TOO_STEEP = 1.3;
 /** Around the pine coves the woods close in. */
 const COVES = [{ x: -495, z: 76, reach: 95 }, { x: -760, z: 5, reach: 85 }];
 
+/** Boulders lie less than this many metres from the water. */
+const BOULDERS_WITHIN = 5;
+/** Boulders are this many times as large as the sizes below, unless they would reach beyond the shoreline. */
+const BOULDER_REACH = 1.35;
+/** How far every boulder stays from the shoreline, in metres. */
+const OFF_SHORELINE = 0.1;
+
+/** No boulder would come to rest on ground that leans more than this, as the height of its `up`. */
+const TOO_STEEP_TO_REST = 0.72;
+
 const isNear = (x: number, z: number, place: Point, reach: number) => Math.hypot(x - place.x, z - place.z) < reach;
 
 type SizeAt = (x: number, y: number, z: number, inland: number) => number;
 
-/** Tries evenly spread spots over an area and keeps those that `sizeAt` gives a size. */
-function scatter(random: Random, area: Area, spacing: number, sizeAt: SizeAt) {
+/** Tries evenly spread spots over an area, at most `reach` metres from its edge, and keeps those that `sizeAt` gives a size. */
+function scatter(random: Random, area: Area, spacing: number, sizeAt: SizeAt, reach = Infinity) {
   const spots: Spot[] = [];
   for (let gridX = area.west; gridX < area.east; gridX += spacing) {
     for (let gridZ = area.north; gridZ < area.south; gridZ += spacing) {
       const x = gridX + random() * spacing;
       const z = gridZ + random() * spacing;
       const inland = area.inlandAt(x, z);
-      if (inland <= 0) continue;
+      if (inland <= 0 || inland >= reach) continue;
       const y = island.elevationAt(x, z);
       const size = sizeAt(x, y, z, inland);
       if (size > 0) spots.push({ x, y, z, size });
@@ -57,8 +67,24 @@ function scatter(random: Random, area: Area, spacing: number, sizeAt: SizeAt) {
   return spots;
 }
 
-/** Everything that grows or lies on the island and its islets, around the buildings and among the olive trees given, and where the pines stand. */
-export function createPlanting(buildings: readonly Site[], olives: readonly Spot[]) {
+/** Sets boulders into the ground where it is drawn, leaning as it does, and keeps them off the sites given. */
+function setInGround(spots: readonly Spot[], surface: LandSurface, sites: readonly Site[]) {
+  return spots.flatMap(({ x, z, size }): Spot[] => {
+    const footing = surface.footingAt(x, z);
+    const inland = -island.nearestLand(x, z).distance;
+    const reach = Math.min(size * BOULDER_REACH, inland - OFF_SHORELINE);
+    if (!footing || footing.up.y < TOO_STEEP_TO_REST || villageAt(x, z, inland) > 0.3) return [];
+    if (sites.some((site) => isNear(x, z, site, site.room + reach))) return [];
+    const bed = surface.bedAt(footing, reach);
+    return bed ? [bed] : [];
+  });
+}
+
+/**
+ * Everything that grows or lies on the island and its islets, around the buildings and among the olive trees given,
+ * and where the pines stand. The rowing boats lie on the sand.
+ */
+export function createPlanting(surface: LandSurface, buildings: readonly Site[], boats: readonly Site[], olives: readonly Spot[]) {
   const random = createRandom(11);
   const beach = island.landmarks.find(({ name }) => name === 'Sandy beach')!;
   const isBeach = (x: number, y: number) => Math.abs(x - beach.x) < 110 && y < 3;
@@ -98,11 +124,11 @@ export function createPlanting(buildings: readonly Site[], olives: readonly Spot
   const bushes = scatter(random, SHELTERED, 5.5, bushAt);
   // Boulders lie on land, close enough to the edge to break up the shoreline.
   const boulderAt: SizeAt = (x, y, z, inland) =>
-    inland < 5 && inland > 1.2 && y < 3 && !isBeach(x, y - 1) && !isPaved(x, z, inland) &&
+    inland > 1.2 && y < 3 && !isBeach(x, y - 1) && !isPaved(x, z, inland) &&
     random() < (isCove(x, z) ? 0.16 : 0.42)
       ? 0.5 + random() * Math.min(1, inland * 0.35)
       : 0;
-  const boulders = scatter(random, SHELTERED, 3.2, boulderAt);
+  const boulders = scatter(random, SHELTERED, 3.2, boulderAt, BOULDERS_WITHIN);
 
   const parasols = Array.from({ length: 9 }, (_, i) => {
     const x = beach.x - 62 + i * 14 + random() * 5;
@@ -117,7 +143,7 @@ export function createPlanting(buildings: readonly Site[], olives: readonly Spot
   pines.push(...scatter(windy, OPEN, 13, thinned(pineAt, 0.6)));
   cypresses.push(...scatter(windy, OPEN, 20, thinned(cypressAt, 1)));
   bushes.push(...scatter(windy, OPEN, 6, thinned(bushAt, 0.9)));
-  boulders.push(...scatter(windy, OPEN, 3.2, boulderAt));
+  boulders.push(...scatter(windy, OPEN, 3.2, boulderAt, BOULDERS_WITHIN));
 
   // Pines on the islets' level tops, bushes further down and boulders at the water.
   const isletPineAt: SizeAt = (x, y, z) => (y > 6 && isLevel({ x, z }) && windy() < 0.6 ? 0.45 + windy() * 0.3 : 0);
@@ -127,18 +153,30 @@ export function createPlanting(buildings: readonly Site[], olives: readonly Spot
   bushes.push(...scatter(windy, ISLETS, 3.5, isletBushAt));
   boulders.push(...scatter(windy, ISLETS, 3.2, isletBoulderAt));
 
+  const settled = setInGround(boulders, surface, boats);
+  const sites = [...buildings, ...boats];
+  const undergrowth = createUndergrowth(
+    surface,
+    ({ x, y, z, inland }) =>
+      isBeach(x, y) || isPaved(x, z, inland) || villageAt(x, z, inland) > 0.05 || terracesAt(x, z, y) > 0.05 ||
+      sites.some((site) => isNear(x, z, site, site.room)),
+  );
+
   const share = <T>(all: readonly T[], part: number, parts: number) => all.filter((_, i) => i % parts === part);
   const allPines = [...pines, ...covePines];
+  const stone = createStoneMaterial();
   // The last number of each only has to differ, so that no two kinds share their shapes and turns.
   const pieces = [
     ...[0, 1].flatMap((i) => plantAlong(createPine, share(allPines, i, 2), 100 + i)),
     ...plantAlong(createCypress, cypresses, 200),
     ...plantAlong(createBush, bushes, 300),
-    ...plantAlong(createBoulder, boulders, 400, WASHED_BOULDER),
+    ...BOULDERS.flatMap((createBoulder, i) =>
+      plantAlong(createBoulder, share(settled, i, BOULDERS.length), 400 + i, stone),
+    ),
     ...plantAlong(createOlive, olives, 500),
     ...[0xe8503a, 0x2f8fb8, 0xf5c242].flatMap((towel, i) =>
       plantAlong(() => createParasol(towel), share(parasols, i, 3), 600 + i),
     ),
   ];
-  return { pieces, pines: allPines };
+  return { pieces, pines: allPines, undergrowth, materials: [stone, ...undergrowth.materials] };
 }

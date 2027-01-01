@@ -222,7 +222,10 @@ const ROCKS = [ARCH.pillar, ...ISLETS];
 
 function nearestLand(x: number, z: number, coast = nearestCoast(x, z)): NearestShore {
   let nearest = coast;
-  for (const rock of ROCKS) nearest = closer(nearest, nearestRock(x, z, rock));
+  for (const rock of ROCKS) {
+    // Most places are too far east or west of a rock for it to matter, and this is asked for the whole island at the start.
+    if (Math.abs(x - rock.x) - rock.radius < nearest.distance) nearest = closer(nearest, nearestRock(x, z, rock));
+  }
   for (const pier of PIERS) nearest = closer(nearest, nearestPier(x, z, pier));
   return nearest;
 }
@@ -297,6 +300,7 @@ function elevationAt(x: number, z: number): number {
   let height = 0;
   if (coast.distance < 0) height = landHeight(x, z, -coast.distance);
   for (const rock of ROCKS) {
+    if (Math.abs(x - rock.x) >= rock.radius) continue;
     const inside = -nearestRock(x, z, rock).distance;
     if (inside > 0) height = Math.max(height, rock.height * smooth(inside / (rock.radius * 0.6)) * (1 + 0.25 * cragginess(x * 1.6, z * 1.6)));
   }

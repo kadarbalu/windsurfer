@@ -31,8 +31,14 @@ export const WET_GLSL = /* glsl */ `
   }
 `;
 
-/** Painted like everything else with its own flat colours, for what stands at the water: it is wet up to about `top` metres. */
-function createWashed(top: number) {
+/** `washed(place)` gives how wet a boulder or stone is. */
+export const WASHED_GLSL = /* glsl */ `
+  ${WET_GLSL}
+  float washed(vec3 p) { return wetness(p, ${WET_BOULDER.toFixed(4)}, ${WET_EDGE.toFixed(4)}); }
+`;
+
+/** Painted like everything else with its own flat colours, for walls that stand in the water. */
+function createWashedWall() {
   const material = PAINTED.clone();
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -51,16 +57,13 @@ function createWashed(top: number) {
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
-        float wet = wetness(vWashedAt, ${top.toFixed(4)}, ${WET_EDGE.toFixed(4)});
+        float wet = wetness(vWashedAt, ${WET_STONE.toFixed(4)}, ${WET_EDGE.toFixed(4)});
         diffuseColor.rgb = wetColour(diffuseColor.rgb, wet);`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = wetRoughness(roughnessFactor, wet);');
   };
-  // Otherwise all of these would share one shader, and with it one height.
-  material.customProgramCacheKey = () => `washed ${top}`;
+  material.customProgramCacheKey = () => 'washed wall';
   return material;
 }
 
-/** For walls that stand in the water. */
-export const WASHED_WALL = createWashed(WET_STONE);
-export const WASHED_BOULDER = createWashed(WET_BOULDER);
+export const WASHED_WALL = createWashedWall();

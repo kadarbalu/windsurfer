@@ -1,89 +1,12 @@
 import * as THREE from 'three';
-import { smooth } from '../angles';
-import { island, type Point } from '../cruise/island';
 import { BUMP_GLSL, NOISE_GLSL, paint } from './glsl';
 import { createRandom } from '../random';
-import type { Spot } from './scattering';
-import { terracesAt } from './terraces';
-import { villageAt } from './village';
+import type { LandSurface } from './landSurface';
+import { LIMESTONE_GLSL } from './limestone';
 import { WET_GLSL, WET_SAND, WET_STONE } from './waterline';
 
-const CELL = 3;
 /** How many cells wide and high the table of random values is that the close details are made from. */
 const CHANCES = 256;
-/** Fallen needles lie this many metres around a pine of size 1, thinner towards the edge. */
-const NEEDLES_REACH = 5.5;
-/** Land that is higher than this so many metres from the water is a cliff, and stones have fallen to its foot. */
-const CLIFF = { inland: 18, height: 9 };
-/** Only ground this close to the water, in metres, can be the foot of a cliff. */
-const CLIFF_FOOT = 18;
-
-/** How much the ground at a place by the water lies below a cliff, from 0 to 1. `inland` is how far the place is from `shore`. */
-function cliffAbove(x: number, z: number, inland: number, shore: Point) {
-  if (inland > CLIFF_FOOT) return 0;
-  // The islets and the arch's pillar are bare rock all round. Stonework hides the ground under the piers.
-  if (island.nearestCoast(x, z).distance > 0) return 1;
-  const further = CLIFF.inland / inland;
-  const height = island.elevationAt(shore.x + (x - shore.x) * further, shore.z + (z - shore.z) * further);
-  return smooth((height - CLIFF.height) / 5);
-}
-
-/** The land's surface, as a grid whose edge is pulled onto the shoreline so the coast is smooth. */
-function createSurface(pines: readonly Spot[]) {
-  const { west, east, north, south } = island.bounds;
-  const columns = Math.ceil((east - west) / CELL);
-  const rows = Math.ceil((south - north) / CELL);
-  const positions = new Float32Array((columns + 1) * (rows + 1) * 3);
-  /** How much each point is paved by the village, tilled for the terraces, covered by fallen needles, and at the foot of a cliff. */
-  const uses = new Float32Array((columns + 1) * (rows + 1) * 4);
-  const isLand = new Uint8Array((columns + 1) * (rows + 1));
-  for (let i = 0; i < isLand.length; i++) {
-    let x = west + (i % (columns + 1)) * CELL;
-    let z = north + Math.floor(i / (columns + 1)) * CELL;
-    let y = 0;
-    const { distance, point } = island.nearestLand(x, z);
-    if (Math.abs(distance) < CELL * 0.6) {
-      // On the line itself there is no telling which way is inland, so look from where the point was.
-      const inland = -Math.sign(distance) / Math.max(Math.abs(distance), 1e-3);
-      uses[i * 4 + 3] = cliffAbove(point.x + (x - point.x) * inland, point.z + (z - point.z) * inland, 1, point);
-      ({ x, z } = point);
-    } else if (distance < 0) {
-      y = island.elevationAt(x, z);
-      isLand[i] = 1;
-      uses.set([villageAt(x, z, -distance), terracesAt(x, z, y), 0, cliffAbove(x, z, -distance, point)], i * 4);
-    }
-    positions.set([x, y, z], i * 3);
-  }
-  for (const { x, z, size } of pines) {
-    const reach = NEEDLES_REACH * size;
-    for (let row = Math.ceil((z - reach - north) / CELL); row <= (z + reach - north) / CELL; row++) {
-      for (let column = Math.ceil((x - reach - west) / CELL); column <= (x + reach - west) / CELL; column++) {
-        const i = row * (columns + 1) + column;
-        const away = Math.hypot(positions[i * 3]! - x, positions[i * 3 + 2]! - z);
-        uses[i * 4 + 2] = Math.max(uses[i * 4 + 2]!, smooth((1 - away / reach) * 1.6));
-      }
-    }
-  }
-
-  const indices: number[] = [];
-  const addFace = (a: number, b: number, c: number) => {
-    if (isLand[a] || isLand[b] || isLand[c]) indices.push(a, b, c);
-  };
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const i = row * (columns + 1) + column;
-      addFace(i, i + columns + 1, i + 1);
-      addFace(i + 1, i + columns + 1, i + columns + 2);
-    }
-  }
-  const surface = new THREE.BufferGeometry();
-  surface.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  surface.setAttribute('uses', new THREE.BufferAttribute(uses, 4));
-  surface.setIndex(indices);
-  surface.computeVertexNormals();
-  return surface;
-}
-
 /**
  * What only shows close by. Its parts have different sizes and turns, so that nobody sees them repeat, and each fades into its
  * average before a pixel is too large for it. So nothing flickers, and from far away the land has only its broad colours.
@@ -142,18 +65,33 @@ const CLOSE_GLSL = /* glsl */ `
   }
 `;
 
+/** The colour of grass and of the scrub on the hills in broad patches, so that whatever grows there can match. Needs `NOISE_GLSL`. */
+export const PLANTS_GLSL = /* glsl */ `
+  float broadPatches(vec3 p) { return noise(p.xz * 0.035); }
+  float smallerPatches(vec3 p) { return noise(p.xz * 0.16 + 5.0); }
+  // 'fine' is another random value from 0 to 1, for patches about a metre wide.
+  vec3 plantColour(vec3 p, float broad, float patchy, float fine) {
+    vec3 grass = mix(${paint(0xb9b45c)}, ${paint(0x86a049)}, smoothstep(0.3, 0.7, broad));
+    grass = mix(grass, ${paint(0xd6c274)}, smoothstep(0.62, 0.85, patchy) * 0.7);
+    vec3 scrub = mix(${paint(0x6f9142)}, ${paint(0x4f7838)}, fine * 0.5 + broad * 0.5);
+    return mix(grass, scrub, smoothstep(7.0, 34.0, p.y + (patchy - 0.5) * 22.0)) * (0.90 + 0.2 * fine);
+  }
+`;
+
 /** Sand by the water, grass above it, scrub on the hills and layered limestone where it is steep. Needles lie under the pines, and stones below the cliffs. */
 const GROUND_GLSL = /* glsl */ `
   ${NOISE_GLSL}
   ${WET_GLSL}
   ${CLOSE_GLSL}
+  ${PLANTS_GLSL}
+  ${LIMESTONE_GLSL}
   // How much the ground is paved is in uses.x, tilled in uses.y, covered with needles in uses.z and below a cliff in uses.w.
   // The place moves by 'across' and 'down' from one pixel to the next. Also gives how far close details rise, in metres,
   // and how wet the ground is.
   vec3 groundColour(vec3 p, vec3 normal, vec4 uses, vec2 across, vec2 down, out float rise, out float wet) {
     rise = 0.0;
-    float broad = noise(p.xz * 0.035);
-    float patchy = noise(p.xz * 0.16 + 5.0);
+    float broad = broadPatches(p);
+    float patchy = smallerPatches(p);
     float fine = quickNoise(p.xz * 0.9);
     float grain = 0.5 + detail(p.xz, across, down, mat2(5.0, 0.0, 0.0, 5.0));
     float pixel = max(length(across), length(down));
@@ -197,11 +135,7 @@ const GROUND_GLSL = /* glsl */ `
       soft = sand;
     }
     if (grown > 0.0) {
-      vec3 grass = mix(${paint(0xb9b45c)}, ${paint(0x86a049)}, smoothstep(0.3, 0.7, broad));
-      grass = mix(grass, ${paint(0xd6c274)}, smoothstep(0.62, 0.85, patchy) * 0.7);
-      vec3 scrub = mix(${paint(0x6f9142)}, ${paint(0x4f7838)}, fine * 0.5 + broad * 0.5);
-      vec3 plants = mix(grass, scrub, smoothstep(7.0, 34.0, p.y + (patchy - 0.5) * 22.0));
-      plants *= 0.90 + 0.2 * fine;
+      vec3 plants = plantColour(p, broad, patchy, fine);
       if (close) {
         float tufts = detail(p.xz, across, down, mat2(2.1, 0.9, -0.9, 2.1));
         float leaves = strokes(p.xz, across, down, 13.0, 2.6, fine);
@@ -230,10 +164,7 @@ const GROUND_GLSL = /* glsl */ `
     vec3 rock = vec3(0.0);
     if (steep > 0.0) {
       float layer = p.y * 0.55 + broad * 5.0 + noise(p.xz * 0.11) * 1.6;
-      float bands = noise(vec2(layer * 1.7, 1.0)) * 0.6 + noise(vec2(layer * 5.0, 7.0)) * 0.4;
-      float streaks = noise(vec2((p.x + p.z) * 0.8, p.y * 0.12));
-      rock = mix(${paint(0xd9c5a0)}, ${paint(0xfffaea)}, smoothstep(0.25, 0.7, bands));
-      rock = mix(rock, ${paint(0xc9b999)}, smoothstep(0.62, 0.9, streaks) * 0.5);
+      rock = limestone(layer, noise(vec2((p.x + p.z) * 0.8, p.y * 0.12)));
     }
     rise *= (1.0 - steep) * (1.0 - paved) * (1.0 - tilled);
 
@@ -283,9 +214,9 @@ export function createGroundMaterial() {
   return material;
 }
 
-/** The ground of the whole island, with fallen needles under the pines given. */
-export function createGround(pines: readonly Spot[]) {
-  const ground = new THREE.Mesh(createSurface(pines), createGroundMaterial());
+/** The ground of the whole island. */
+export function createGround(surface: LandSurface) {
+  const ground = new THREE.Mesh(surface.shape, createGroundMaterial());
   ground.castShadow = ground.receiveShadow = true;
   return ground;
 }
