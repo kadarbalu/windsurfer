@@ -39,3 +39,16 @@ export const NOISE_SLOPE_GLSL = /* glsl */ `
     return vec3(a + (b - a) * eased.x + (c - a) * eased.y + twist * eased.x * eased.y, slope);
   }
 `;
+
+/** `bumped` tilts a normal as if the surface rose by `height` metres, wherever that changes. Only for a fragment shader with `vViewPosition`. */
+export const BUMP_GLSL = /* glsl */ `
+  vec3 bumped(vec3 normal, float height) {
+    vec3 alongX = dFdx(-vViewPosition);
+    vec3 alongY = dFdy(-vViewPosition);
+    vec3 acrossX = cross(alongY, normal);
+    vec3 acrossY = cross(normal, alongX);
+    float area = dot(alongX, acrossX);
+    vec3 rise = sign(area) * (dFdx(height) * acrossX + dFdy(height) * acrossY);
+    return normalize(abs(area) * normal - rise);
+  }
+`;
