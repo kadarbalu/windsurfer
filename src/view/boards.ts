@@ -45,6 +45,7 @@ const both = (x: number, z: number, turn = 0) => [{ x: -x, z, turn: -turn }, { x
  *
  * The windsurfer's steps are the same on all of them, so each is flat from 0.62 metres in front of the middle of the
  * rig to where the back foot stands, and its straps stay out of the way of the feet.
+ * The simulation keeps the middle of the rig 2.2 metres off land, so a nose further out than that would go into a pier.
  */
 export const BOARDS: readonly BoardDesign[] = [
   {
@@ -106,7 +107,7 @@ export const BOARDS: readonly BoardDesign[] = [
   },
   {
     name: 'Longboard',
-    outline: createOutline([0, -2.37], [0.065, -2.325], [0.14, -2.15], [0.215, -1.75], [0.28, -1.1], [0.318, -0.4], [0.325, 0.2], [0.305, 0.7], [0.255, 1.1], [0.215, 1.27], [0.15, 1.325], [0, 1.33]),
+    outline: createOutline([0, -2.18], [0.065, -2.139], [0.14, -1.981], [0.215, -1.62], [0.28, -1.033], [0.318, -0.4], [0.325, 0.2], [0.305, 0.7], [0.255, 1.1], [0.215, 1.27], [0.15, 1.325], [0, 1.33]),
     thickness: 0.135,
     scoop: { height: 0.2, from: -1 },
     rails: { over: 0.04, under: 0.04, underTail: 0.02 },
