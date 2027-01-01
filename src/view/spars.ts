@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { JOINT_HEIGHT, createJoint } from './mastFoot';
 
 /** The mast and boom in the sail's own frame: the mast stands at z = 0 and the boom runs along +z. */
 export const MAST_HEIGHT = 4.5;
@@ -51,10 +52,17 @@ export const mastAt = (out: THREE.Vector3, hand: number) => out.set(0, MAST_HOLD
 /** What the mast and the boom's arms are made of. */
 export const createCarbon = () => new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5 });
 
+/** The mast, standing on its rubber joint. */
 export function createMast() {
-  const length = MAST_HEIGHT + 0.04;
-  const pole = new THREE.CylinderGeometry(MAST_TOP_RADIUS, MAST_FOOT_RADIUS, length, 14).translate(0, length / 2, 0);
-  const foot = new THREE.SphereGeometry(MAST_FOOT_RADIUS, 14, 10);
-  const top = new THREE.SphereGeometry(MAST_TOP_RADIUS, 14, 10).translate(0, length, 0);
-  return new THREE.Mesh(mergeGeometries([pole, foot, top]), createCarbon());
+  const end = MAST_HEIGHT + 0.04;
+  const length = end - JOINT_HEIGHT;
+  const pole = new THREE.CylinderGeometry(MAST_TOP_RADIUS, MAST_FOOT_RADIUS, length, 14).translate(0, JOINT_HEIGHT + length / 2, 0);
+  const top = new THREE.SphereGeometry(MAST_TOP_RADIUS, 14, 10).translate(0, end, 0);
+  const { rubber, cup } = createJoint();
+  const mast = new THREE.Group();
+  mast.add(
+    new THREE.Mesh(mergeGeometries([pole, top]), createCarbon()),
+    new THREE.Mesh(mergeGeometries([rubber, cup]), new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.7 })),
+  );
+  return mast;
 }

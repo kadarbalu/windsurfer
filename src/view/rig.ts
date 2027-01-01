@@ -3,9 +3,11 @@ import { clamp, degrees, easing, smooth, wrapAngle } from '../angles';
 import type { Stance } from '../cruise/changingSides';
 import { TURN_RATE, type CruiseState } from '../cruise/cruise';
 import { createBoard } from './board';
+import type { BoardDesign } from './boards';
 import { createBody, type BodyModel } from './body';
 import { createBoom } from './boom';
 import type { Daylight } from './daylight';
+import { MAST_FOOT } from './mastFoot';
 import type { RigShadow } from './rigShadow';
 import { createSail } from './sailcloth';
 import { SAILS, type SailColours } from './sails';
@@ -13,7 +15,6 @@ import { boomAt, createMast, mastAt } from './spars';
 import { createWindsurfer } from './windsurfer';
 
 const FLOAT_HEIGHT = 0.05;
-const MAST_FOOT = new THREE.Vector3(0, 0.12, -0.15);
 const FULL_LEAN = degrees(11);
 /** How much further the sail leans while planing. */
 const PLANING_LEAN = degrees(5);
@@ -30,7 +31,7 @@ const FULL_BANK = degrees(9);
 const BANK_SECONDS = 0.3;
 
 /** The rig with the windsurfer riding it, placed from the state of the cruise. */
-export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: BodyModel, rigShadow: RigShadow) {
+export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: BodyModel, rigShadow: RigShadow, design: BoardDesign) {
   // A scene within the scene, so that its shadow can be drawn without going through the whole island.
   const rig = new THREE.Scene();
   const swingingSail = new THREE.Group();
@@ -39,7 +40,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   const { boom, hangLines } = createBoom(daylight);
   swingingSail.add(cloth, createMast(), boom);
   const windsurfer = createWindsurfer(createBody(bodyModel, daylight));
-  const { board, fin } = createBoard(daylight);
+  const { board, fin } = createBoard(daylight, design);
   rig.add(board, swingingSail, windsurfer.figure);
   rigShadow.castBy(rig, { underwater: fin, clear: film });
   scene.add(rig);

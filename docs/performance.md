@@ -245,6 +245,15 @@ For #57 the boom has a clamp, a tail piece, grips, harness lines and a rope to t
 
 With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took up to 317 ms, and up to 300 ms with the old boom on the same day. In one earlier run, right after other heavy work, the game went to its first plainer step in those seconds. It didn't in the four runs after that.
 
+For #58 the board has a new shape, a deck pad, padded footstraps, a slot and joint for the mast, and a curved fin. That adds about 16,000 triangles and 1 draw call to the picture, and as many again to the rig's shadow. Measured on 2027-01-01 on the MacBook Air M1 with the freeride, in the same way as for #57. The picture was 2880 × 1800. The times are the median of 8 blocks of 30 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Sailing camera | 12.3 ms | 12.2 ms |
+| Camera 2 metres from the board | 9.4 ms | 9.4 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 19 ms once the first five seconds were over. In those one frame took 151 ms.
+
 ## On a slower computer
 
 The game measures its own pace. After two slow stretches in a row, below 45 frames per second, it draws a plainer picture: fewer pixels, simpler plants, and land shadows that are drawn again less often. There are three such steps. It doesn't take them back later, because a picture that keeps changing would distract. The exception is when all three together bring less than 10%. Then something else sets the pace, such as a battery saver, and the fullest picture returns. After that it takes the steps again only if the pace falls a further 20%.

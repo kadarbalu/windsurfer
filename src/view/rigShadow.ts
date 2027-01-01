@@ -5,7 +5,7 @@ import type { Daylight } from './daylight';
 const CASTERS = 1;
 /** However they lean, no part of the rig and windsurfer is further than `REACH` metres from a point `MIDDLE` metres above the board. */
 const REACH = 3.1;
-const MIDDLE = 2.1;
+const MIDDLE = 1.9;
 /** How many pixels wide and high the map is. */
 const MAP_SIZE = 1024;
 /** The coarsest copy of the map that is used, where each pixel is 19 centimetres wide. */
