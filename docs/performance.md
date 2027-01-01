@@ -31,6 +31,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #41 | MacBook Air M1 (2020), test browser on a 100 Hz screen | 2880 × 1800, 419,000 to 490,000 triangles | 72 to 77 | 21 ms |
 | 2026-12-31 | #42, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 234,000 to 613,000 triangles | 60 | 19 ms |
 | 2027-01-01 | #55 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 502,000 triangles | 60 | 18 ms |
+| 2027-01-01 | #56 | MacBook Air M1 (2020), test browser | 2880 × 1416, 479,000 to 557,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -224,6 +225,15 @@ For #55 the shirt no longer ripples, and has a few fixed creases instead. Measur
 | Camera 1.2 metres from the shirt | 9.4 ms | 9.4 ms |
 
 With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took 166 ms.
+
+For #56 the windsurfer has a new cap, sunglasses and hair. Measured on 2027-01-01 on the MacBook Air M1 in the same way as for #55. The picture was 2880 × 1800. The times are the median of 8 blocks of 30 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Sailing camera | 13.1 ms | 13.3 ms |
+| Camera 0.75 metres from the head | 11.8 ms | 11.9 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took 167 ms.
 
 ## On a slower computer
 

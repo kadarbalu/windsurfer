@@ -1,6 +1,6 @@
 # The windsurfer's body
 
-`windsurfer.glb` is a human model with a skeleton, dressed in a shirt, shorts and a harness. [ADR 0001](../../docs/adr/0001-downloaded-model-for-the-windsurfer.md) says why it is not generated in code like everything else. The cap, hair, sunglasses and eyes are, in `src/view/headgear.ts`.
+`windsurfer.glb` is a human model with a skeleton, dressed in a shirt, shorts and a harness. [ADR 0001](../../docs/adr/0001-downloaded-model-for-the-windsurfer.md) says why it is not generated in code like everything else. The cap, hair, sunglasses and eyes are, in `src/view/cap.ts`, `hair.ts` and `sunglasses.ts`. They are made to fit this model's head.
 
 ## Licence and source
 

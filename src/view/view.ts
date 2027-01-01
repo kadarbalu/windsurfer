@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createChangingSides } from '../cruise/changingSides';
 import type { CruiseState } from '../cruise/cruise';
-import type { Body } from './body';
+import type { BodyModel } from './body';
 import { createChaseCamera } from './camera';
 import { createDaylight } from './daylight';
 import { createDolphins } from './dolphins';
@@ -21,7 +21,7 @@ import { createWake } from './wake';
 import { createWaterChart } from './waterChart';
 
 /** Draws the cruise, at first as a slow view behind the title. It only ever reads the state it is given. */
-export function createView(canvas: HTMLCanvasElement, body: Body) {
+export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   // The rig's shadow is drawn apart, and its triangles count too.
@@ -38,7 +38,7 @@ export function createView(canvas: HTMLCanvasElement, body: Body) {
   const land = createLand(scene, rigShadow);
   const wake = createWake(scene, swell, daylight, rigShadow, foam);
   const changingSides = createChangingSides();
-  const rig = createRig(scene, daylight, body, rigShadow);
+  const rig = createRig(scene, daylight, bodyModel, rigShadow);
   const spray = createSpray(scene, daylight);
   const sailboats = createSailboats(scene);
   const seagulls = createSeagulls(scene);

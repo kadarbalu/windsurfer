@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import modelUrl from '../../models/windsurfer/windsurfer.glb?url';
+import { createCap } from './cap';
+import type { Daylight } from './daylight';
+import { createHair } from './hair';
 import { createHand, createHold, type Hold } from './hand';
-import { createHeadgear } from './headgear';
+import { createScalp } from './scalp';
 import type { SailColours } from './sails';
 import { creaseShirt } from './shirt';
 import { bendBetween, createSkeleton, turnFromRest } from './skeleton';
 import { HELD_RADII } from './spars';
+import { createSunglasses } from './sunglasses';
 
 /** The model is 1.8 metres tall, a little large for the rig. */
 const SCALE = 0.92;
@@ -68,17 +72,24 @@ export const createPose = (): Pose => ({
   right: createSide(),
 });
 
-/** Loads the windsurfer's body, dressed and ready to be posed. It is built into the page, so nothing is fetched from elsewhere. */
-export async function loadBody() {
-  const { scene } = await new GLTFLoader().loadAsync(modelUrl);
+/** The loaded model, which `createBody` uses up. */
+export type BodyModel = THREE.Group;
+
+/** Loads the model for the windsurfer's body. It is built into the page, so nothing is fetched from elsewhere. */
+export async function loadBodyModel(): Promise<BodyModel> {
+  return (await new GLTFLoader().loadAsync(modelUrl)).scene;
+}
+
+/** The windsurfer's body, made once from its model. It is dressed and ready to be posed. */
+export function createBody(bodyModel: BodyModel, daylight: Daylight) {
   const figure = new THREE.Group();
-  scene.scale.setScalar(SCALE);
-  figure.add(scene);
+  bodyModel.scale.setScalar(SCALE);
+  figure.add(bodyModel);
   const skeleton = createSkeleton(figure);
   const { restingAt, restingFrom, placeOf } = skeleton;
 
   const parts = new Map<string, THREE.SkinnedMesh>();
-  scene.traverse((part) => {
+  bodyModel.traverse((part) => {
     if (!(part instanceof THREE.SkinnedMesh)) return;
     // Its size is only known at rest.
     part.frustumCulled = false;
@@ -92,11 +103,19 @@ export async function loadBody() {
   materialOf('shorts').color.set(0x1d3550);
   materialOf('harness').color.set(0x22262b);
 
-  const headgear = createHeadgear();
-  headgear.gear.scale.setScalar(SCALE);
-  figure.add(headgear.gear);
-  headgear.gear.position.multiplyScalar(SCALE);
-  skeleton.bone('head').attach(headgear.gear);
+  const { cap, dress: dressCap } = createCap(daylight);
+  const headgear = new THREE.Group();
+  headgear.add(cap, createSunglasses(daylight));
+  headgear.scale.setScalar(SCALE);
+  figure.add(headgear);
+  skeleton.bone('head').attach(headgear);
+  const scalp = createScalp(parts.get('skin')!, ['head', 'neck_01', 'spine_03'].map(skeleton.bone), SCALE);
+  const { shape, material } = createHair(daylight, scalp);
+  const hair = new THREE.SkinnedMesh(shape.scale(SCALE, SCALE, SCALE), material);
+  hair.frustumCulled = false;
+  figure.add(hair);
+  // A skeleton of its own over a few of the same bones, which are at rest now.
+  hair.bind(new THREE.Skeleton([...scalp.bones]));
 
   const restHips = restingAt('thigh_l').clone().lerp(restingAt('thigh_r'), 0.5);
   const restNeck = restingAt('neck_01');
@@ -143,7 +162,7 @@ export async function loadBody() {
     dress(sail: SailColours) {
       materialOf('shirt').color.set(sail.main);
       materialOf('stripe').color.set(sail.pale);
-      headgear.dress(sail);
+      dressCap(sail);
     },
     pose({ hips: wantedHips, chest: wantedChest, facing, look, left, right }: Pose) {
       const sides = [left, right];
@@ -196,4 +215,4 @@ export async function loadBody() {
   };
 }
 
-export type Body = Awaited<ReturnType<typeof loadBody>>;
+export type Body = ReturnType<typeof createBody>;
