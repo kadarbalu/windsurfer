@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import type { Scalp } from './hair';
+
+/** The head at rest, in the model's own metres. */
+export interface Scalp {
+  /** The skin where a level line towards `inside` first meets it, and how much it moves with each of `bones`. */
+  skinTowards(inside: THREE.Vector3, from: THREE.Vector3): { readonly at: THREE.Vector3; readonly weights: readonly number[] };
+  /** What moves the skin of the head and neck. The head itself is the first. */
+  readonly bones: readonly THREE.Bone[];
+}
 
 /** Nothing below this belongs to the head, in the model's own metres. */
 const LOWEST = 1.55;

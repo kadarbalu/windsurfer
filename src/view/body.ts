@@ -81,15 +81,15 @@ export async function loadBodyModel(): Promise<BodyModel> {
 }
 
 /** The windsurfer's body, made once from its model. It is dressed and ready to be posed. */
-export function createBody(scene: BodyModel, daylight: Daylight) {
+export function createBody(bodyModel: BodyModel, daylight: Daylight) {
   const figure = new THREE.Group();
-  scene.scale.setScalar(SCALE);
-  figure.add(scene);
+  bodyModel.scale.setScalar(SCALE);
+  figure.add(bodyModel);
   const skeleton = createSkeleton(figure);
   const { restingAt, restingFrom, placeOf } = skeleton;
 
   const parts = new Map<string, THREE.SkinnedMesh>();
-  scene.traverse((part) => {
+  bodyModel.traverse((part) => {
     if (!(part instanceof THREE.SkinnedMesh)) return;
     // Its size is only known at rest.
     part.frustumCulled = false;
@@ -114,7 +114,7 @@ export function createBody(scene: BodyModel, daylight: Daylight) {
   const hair = new THREE.SkinnedMesh(shape.scale(SCALE, SCALE, SCALE), material);
   hair.frustumCulled = false;
   figure.add(hair);
-  // Bones of its own, which rest as they are now.
+  // A skeleton of its own over a few of the same bones, which are at rest now.
   hair.bind(new THREE.Skeleton([...scalp.bones]));
 
   const restHips = restingAt('thigh_l').clone().lerp(restingAt('thigh_r'), 0.5);

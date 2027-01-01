@@ -6,7 +6,7 @@ import { createSheet, steps } from './sheet';
 
 /* Everything here is in the resting model's own metres, in which the model looks along +z. */
 
-/** The model's eyes. Its head has only sockets. */
+/** The model's eyes. Its head has only sockets. Behind the lenses they are in the dark. */
 const EYES = { aside: 0.03, y: 1.688, z: 0.133, size: 0.012 } as const;
 
 /** The curve that the lenses follow around the face, seen from above. */
@@ -120,7 +120,7 @@ export function createSunglasses(daylight: Daylight) {
   const plastic = new THREE.MeshStandardMaterial({ color: 0x101317, roughness: 0.4 });
   finish(plastic, daylight, { gloss: 0.5 });
 
-  const glass = new THREE.MeshStandardMaterial({ color: 0x14202c, roughness: 0.08 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x14202c, roughness: 0.08, side: THREE.DoubleSide });
   finish(glass, daylight, {
     varyings: 'varying float vHeight;',
     vertex: 'vHeight = position.y;',
@@ -134,7 +134,7 @@ export function createSunglasses(daylight: Daylight) {
   sunglasses.add(
     new THREE.Mesh(mergeGeometries([...both(frame), bridge, ...both(arm)]), plastic),
     new THREE.Mesh(mergeGeometries(both(lens)), glass),
-    new THREE.Mesh(mergeGeometries(eyes), new THREE.MeshStandardMaterial({ color: 0xe9e2d8, roughness: 0.75 })),
+    new THREE.Mesh(mergeGeometries(eyes), new THREE.MeshStandardMaterial({ color: 0x2b1d17, roughness: 0.75 })),
   );
   return sunglasses;
 }

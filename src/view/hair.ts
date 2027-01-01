@@ -4,6 +4,7 @@ import { RIM_TO_TOP, capAt } from './cap';
 import type { Daylight } from './daylight';
 import { BUMP_GLSL, NOISE_GLSL } from './glsl';
 import { finish } from './gloss';
+import type { Scalp } from './scalp';
 import { createSheet, steps } from './sheet';
 
 /*
@@ -18,6 +19,8 @@ const HAIRLINE: readonly (readonly [angle: number, y: number])[] = [
 ];
 /** The hair goes this far up under the cap, to be seen through the opening. */
 const UNDER_CAP = 0.42;
+/** How far inside the cap's cloth the hair stays. */
+const INSIDE_CAP = 0.0055;
 /** About how far the hair is from the middle of the head. */
 const AROUND = 0.095;
 const COLUMNS = 144;
@@ -32,14 +35,6 @@ function hairlineAt(angle: number) {
 /** Uneven locks around the head, from 0 to 1. */
 const lockAt = (angle: number) => 0.5 + 0.28 * Math.sin(angle * 21 + 2 * Math.sin(angle * 5)) + 0.22 * Math.sin(angle * 47 + 1.3);
 
-/** The head at rest, in the model's own metres. */
-export interface Scalp {
-  /** The skin where a level line towards `inside` first meets it, and how much it moves with each of `bones`. */
-  skinTowards(inside: THREE.Vector3, from: THREE.Vector3): { readonly at: THREE.Vector3; readonly weights: readonly number[] };
-  /** What moves the skin of the head and neck. The head itself is the first. */
-  readonly bones: readonly THREE.Bone[];
-}
-
 /** Short hair, from under the cap to a natural hairline. It is skinned like the head, as the nape bends with the neck. */
 export function createHair(daylight: Daylight, scalp: Scalp) {
   const withHead = scalp.bones.map((_, i) => (i === 0 ? 1 : 0));
@@ -50,7 +45,7 @@ export function createHair(daylight: Daylight, scalp: Scalp) {
     const end = Math.min(hairlineAt(angle), rim.y - 0.002) - 0.004 * lock;
     const hangs = rim.y - end;
     const hidden = steps(UNDER_CAP, 0, 7).map((up) => ({
-      at: capAt(angle, up, -0.0055),
+      at: capAt(angle, up, -INSIDE_CAP),
       weights: withHead,
       strand: [angle * AROUND, hangs + up * RIM_TO_TOP],
     }));
@@ -61,7 +56,7 @@ export function createHair(daylight: Daylight, scalp: Scalp) {
       const { at, weights } = scalp.skinTowards(inside, inside.clone().addScaledVector(outwards, 0.3));
       // Fullest a little below the cap, and thin at the end. In front of the ears it is cut short, below the arms of the sunglasses.
       const full = (Math.cos(angle) > -0.1 ? Math.min(0.008, 0.0025 + 0.12 * hangs) : 0.0025) * (0.75 + 0.5 * lock);
-      const thick = 0.0013 + full * Math.min(1, 0.35 + down * 2.5) * Math.sqrt(1 - down ** 2.5);
+      const thick = 0.0016 + full * Math.min(1, 0.35 + down * 2.5) * Math.sqrt(1 - down ** 2.5);
       return { at: at.addScaledVector(outwards, thick), weights, strand: [angle * AROUND, hangs * (1 - down)] };
     });
     return [...hidden, ...shown].reverse();

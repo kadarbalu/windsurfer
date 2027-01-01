@@ -36,6 +36,11 @@ const OPENING = { aside: degrees(19), up: 0.3 } as const;
 const STRAP = { from: 0.015, to: 0.115 } as const;
 const BRIM = { aside: degrees(68), length: 0.07, thickness: 0.0032 } as const;
 
+/** How far apart the rows of stitches on the brim and strap are. */
+const ROW = 0.0095;
+/** About how much cloth there is along the brim and strap for each step of an angle or share, for the length of their stitches. */
+const EDGE_REACH = 0.11;
+
 /** How far the rim is from the middle in a direction. */
 function rimReach(angle: number) {
   const { reach, squareness } = Math.cos(angle) > 0 ? BACK : FRONT;
@@ -43,13 +48,15 @@ function rimReach(angle: number) {
   return (part(Math.sin(angle) / ASIDE) + part(Math.cos(angle) / reach)) ** (-1 / squareness);
 }
 
+/** How wide the cap is at a height, as a share of its width at the rim. */
+const levelAt = (up: number) => Math.max(0, Math.cos((Math.max(0, up) * Math.PI) / 2)) ** (2 / UPRIGHT);
+
 /** A point on the cap, `up` from 0 at the rim to 1 at the top, and `outwards` from the cloth in metres. */
 export function capAt(angle: number, up: number, outwards = 0) {
-  const level = Math.max(0, Math.cos((up * Math.PI) / 2)) ** (2 / UPRIGHT);
   const rise = Math.sin((Math.max(0, up) * Math.PI) / 2) ** (2 / UPRIGHT);
   const rim = rimReach(angle);
   const bulge = 1 + BULGE * Math.sqrt(Math.abs(Math.sin((angle * PANELS) / 2)));
-  const reach = rim * level * bulge + outwards * Math.cos((up * Math.PI) / 2);
+  const reach = rim * levelAt(up) * bulge + outwards * Math.cos((up * Math.PI) / 2);
   const rimY = RIM_Y - RIM_RISE * rim * Math.cos(angle);
   return new THREE.Vector3(
     -reach * Math.sin(angle),
@@ -62,7 +69,7 @@ export function capAt(angle: number, up: number, outwards = 0) {
 const clothFrom = (angle: number) =>
   OPENING.up * Math.sqrt(Math.max(0, 1 - ((Math.PI - Math.abs(angle)) / OPENING.aside) ** 2));
 
-/** The crown, whose lower edge is turned in. `aSewn` is how far a point is from the nearest seam and from the rim, in metres. */
+/** The crown, whose lower edge is turned in. `aSewn` is how far a point is from the nearest seam and from the lower edge, in metres. */
 function createCrown() {
   // Close together at the corners of the opening, and with one on each seam and in the middle of each panel.
   const clear = Math.PI - OPENING.aside - 0.03;
@@ -82,8 +89,7 @@ function createCrown() {
   const sewn = levels.map(([up]) =>
     angles.map((angle) => {
       const fromSeam = Math.abs(angle - Math.round(angle / PANEL) * PANEL);
-      const level = Math.cos((Math.max(0, up) * Math.PI) / 2) ** (2 / UPRIGHT);
-      return [fromSeam * rimReach(angle) * level, up * RIM_TO_TOP];
+      return [fromSeam * rimReach(angle) * levelAt(upFrom(angle, up)), up * (1 - clothFrom(wrapped(angle))) * RIM_TO_TOP];
     }),
   );
   return createSheet(rows, { ring: true, extra: { aSewn: sewn } });
@@ -97,7 +103,7 @@ function createStrap() {
   const edges = [[STRAP.from, -0.0025], [STRAP.from, 0], [STRAP.to, 0], [STRAP.to, -0.0025], [STRAP.from, -0.0025]] as const;
   const rows = edges.map(([up, outwards]) => angles.map((angle) => capAt(angle, up, outwards - 0.0005)));
   // Two rows of stitches, sewn like the brim.
-  const sewn = edges.map(([up]) => angles.map((angle) => [up === STRAP.from ? 0 : 0.019, angle * 0.11]));
+  const sewn = edges.map(([up]) => angles.map((angle) => [up === STRAP.from ? 0 : 2 * ROW, angle * EDGE_REACH]));
   return createSheet(rows, { extra: { aSewn: sewn } });
 }
 
@@ -120,7 +126,7 @@ function createBrim() {
       // It arches a little on its way out.
       point.addScaledVector(way, out * reach).y += 0.005 * Math.sin(Math.PI * Math.max(0, out)) * (reach / length);
       point.y += below * thickness * Math.min(1, reach / 0.01);
-      return { point, sewn: [(1 - out) * length, share * 0.11] };
+      return { point, sewn: [(1 - out) * length, share * EDGE_REACH] };
     }),
   );
   return createSheet(
@@ -175,8 +181,8 @@ export function createCap(daylight: Daylight) {
   const brimCloth = createCloth(
     daylight,
     /* glsl */ `
-    float row = fract(vSewn.x / 0.0095) - 0.5;
-    thread = stitches(row * 0.0095, vSewn.y, pixel);
+    float row = fract(vSewn.x / ${ROW}) - 0.5;
+    thread = stitches(row * ${ROW}, vSewn.y, pixel);
     height = 0.00035 * cos(row * 6.2832);`,
   );
   const strap = createStrap();
