@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { smooth } from '../angles';
 import type { CruiseState } from '../cruise/cruise';
+import type { BoardDesign } from './boards';
 import type { Daylight } from './daylight';
 import { SWELL_GLSL, type DrawnSwell } from './drawnSwell';
 import { FOAM_GLSL, type FoamUniforms } from './foam';
@@ -9,7 +10,8 @@ import { RIG_SHADE_GLSL, type RigShadow } from './rigShadow';
 
 const POINTS = 100;
 const SPACING = 0.7;
-const STERN = 1;
+/** The foam begins this far in front of the board's tail, hidden under it. */
+const UNDER_TAIL = 0.2;
 const FOAM_SECONDS = 9;
 /** The rig can't sail this far in a frame, so it must have been put somewhere else. */
 const JUMP = 5;
@@ -21,7 +23,10 @@ export function createWake(
   daylight: Daylight,
   rigShadow: RigShadow,
   foam: FoamUniforms,
+  { outline }: BoardDesign,
 ) {
+  const stern = outline.tail - UNDER_TAIL;
+  const halfStern = outline.halfWidth(stern);
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -87,8 +92,8 @@ export function createWake(
       const forwardX = Math.sin(state.heading);
       const forwardZ = -Math.cos(state.heading);
       const head = {
-        x: state.position.x - forwardX * STERN,
-        z: state.position.z - forwardZ * STERN,
+        x: state.position.x - forwardX * stern,
+        z: state.position.z - forwardZ * stern,
         sideX: -forwardZ,
         sideZ: forwardX,
         strength: smooth(state.speed / 9),
@@ -107,7 +112,7 @@ export function createWake(
         const point = trail[Math.min(i, trail.length - 1)]!;
         // Foam fades with time, and in any case before the trail's end.
         const age = Math.min(1, Math.max(point.age / FOAM_SECONDS, (i - 1 + sinceLast) / (POINTS - 2)));
-        const width = 0.3 + age * 1.3;
+        const width = halfStern + age * 1.3;
         positions.set(
           [
             point.x - point.sideX * width, 0.03, point.z - point.sideZ * width,

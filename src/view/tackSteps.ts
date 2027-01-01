@@ -31,10 +31,8 @@ const TO_BOOM = [0.66, 0.84] as const;
 export const mastGripInTack = (along: number) => between(along, ...TO_MAST) - between(along, ...TO_BOOM);
 
 const STEP_HEIGHT = 0.1;
-/** The top of the grip that the feet stand on, in the rig's frame. */
+/** The top of the deck pad that the feet stand on, in the rig's frame. It is the same on every board. */
 export const DECK = 0.108;
-/** In front of the mast there is no grip, and the board rises to the nose. */
-const FOREDECK = 0.117;
 
 // Set anew for each foot, because they depend on the side it starts on.
 /** In front of the mast, facing it. */
@@ -60,7 +58,7 @@ export function stepFrom(out: Footing, from: Footing, to: Footing, t: number, by
  * board, `own` (-1 left, 1 right), to the back place on the other. `along` is how far it is, from 0 to 1.
  */
 export function placeFootInTack(out: Footing, along: number, own: number, front: Footing, back: Footing) {
-  ahead.sole.set(-own * 0.1, FOREDECK, -0.5);
+  ahead.sole.set(-own * 0.1, DECK, -0.5);
   ahead.toes.set(0, 0, 0.15);
   beside.sole.set(-own * 0.17, DECK, 0.27);
   beside.toes.set(own * 0.15, 0, -0.04);
