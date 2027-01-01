@@ -61,11 +61,45 @@ try {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   assert.ok(await page.getByRole('radio', { name: 'Bougainvillea' }).isChecked(), 'the arrows choose another sail');
+
+  const board = () => page.evaluate(() => window.game.board);
+  const chosenBoard = (name) => page.getByRole('radio', { name }).isChecked();
+  assert.ok(await chosenBoard('Freeride'), 'the freeride is chosen at first');
+  assert.equal(await board(), 'Freeride', 'and it is the one behind the title');
+  for (const name of ['Wave', 'Longboard', 'Freeride']) {
+    await page.keyboard.press('b');
+    assert.ok(await chosenBoard(name), `B goes on to the next board (${name})`);
+    assert.equal(await board(), name, 'the board behind the title changes at once');
+  }
+  await page.getByTitle('Longboard').click();
+  assert.ok(await chosenBoard('Longboard'), 'clicking a board chooses it');
+  assert.equal(await board(), 'Longboard', 'and shows it behind the title');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await page.getByRole('radio', { name: 'Bougainvillea' }).isChecked(), 'the arrows still choose the sail after that');
+  assert.ok(await chosenBoard('Longboard'), 'and leave the board alone');
+  await shoot('boards');
+
+  for (const [width, height] of [[320, 568], [375, 667], [568, 320], [667, 375], [1440, 525], [1440, 601]]) {
+    await page.setViewportSize({ width, height });
+    const outside = await page.evaluate(() =>
+      [...document.querySelectorAll('#title h1, #title legend, #title label, #title button')]
+        .filter((part) => {
+          const { left, top, right, bottom } = part.getBoundingClientRect();
+          return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+        })
+        .map((part) => part.textContent.trim() || part.title),
+    );
+    assert.deepEqual(outside, [], `the whole title fits in a window of ${width} by ${height}`);
+  }
+  await page.setViewportSize({ width: 960, height: 540 });
+
   assert.deepEqual((await cruise()).position, start.position, 'the rig waits behind the title');
   assert.equal(await hints.count(), 0, 'the controls show only once the cruise begins');
   await page.keyboard.down('ArrowUp');
   await hints.waitFor();
   await title.waitFor({ state: 'detached' });
+  assert.equal(await board(), 'Longboard', 'the cruise begins with the chosen board');
   await shoot('hints');
 
   // Still held since it began the cruise.

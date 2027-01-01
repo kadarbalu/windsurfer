@@ -8,6 +8,7 @@ import { createSailingDisplay } from './shell/sailingDisplay';
 import { createTitleScreen } from './shell/titleScreen';
 import { createSound } from './sound/sound';
 import { loadBodyModel, type BodyModel } from './view/body';
+import { BOARDS } from './view/boards';
 import { RICHNESS } from './view/richness';
 import { SAILS } from './view/sails';
 import { createView } from './view/view';
@@ -15,7 +16,7 @@ import { createView } from './view/view';
 declare global {
   interface Window {
     /** Read-only look at the running game, for the browser check. */
-    game: { readonly state: CruiseState; readonly viewDirection: number; readonly plainness: number };
+    game: { readonly state: CruiseState; readonly viewDirection: number; readonly plainness: number; readonly board: string };
   }
 }
 
@@ -48,6 +49,9 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>, bodyModel: Body
     },
     get plainness() {
       return pace.plainness;
+    },
+    get board() {
+      return view.board.name;
     },
   };
 
@@ -94,8 +98,11 @@ function play(titleScreen: ReturnType<typeof createTitleScreen>, bodyModel: Body
     sound.update(cruise.state, seconds);
   });
 
-  titleScreen.open(SAILS, {
+  titleScreen.open({
+    sails: SAILS,
     chooseSail: view.chooseSail,
+    boards: BOARDS,
+    chooseBoard: view.chooseBoard,
     begin: () => (sailing = beginSailing()),
     toggleMute: sound.toggleMute,
   });
