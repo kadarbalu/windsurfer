@@ -82,11 +82,6 @@ export function createBush(random: Random, detail: Detail) {
   return join(shade(main, 0x4b6b35, 0xa3b75a), shade(side, 0x4b6b35, 0xa3b75a));
 }
 
-/** A weathered boulder, about 2 metres across. */
-export function createBoulder(random: Random, detail: Detail) {
-  return join(shade(createLump(random, 0.24, lumpDetail(detail)).scale(1, 0.72, 0.9), 0x8d7b60, 0xf0e2c6));
-}
-
 /** A straw parasol with a towel in its shade. */
 export function createParasol(towel: number) {
   const pole = shade(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6).translate(0, 1.25, 0), 0x8a6440, 0x8a6440);
