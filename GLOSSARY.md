@@ -12,6 +12,14 @@ _Avoid_: Player (that is the human at the keyboard), surfer, character
 The board and sail together, as the one thing the windsurfer rides.
 _Avoid_: Windsurf, boat, vehicle
 
+**Board**:
+The part of the rig that the windsurfer stands on. The player's choice of board changes how it looks, never how it sails.
+_Avoid_: Surfboard, hull (that is only its underside)
+
+**Boom**:
+The part of the rig that the windsurfer holds: two curved arms, one on each side of the sail, joined at the mast and at the back.
+_Avoid_: Handle, bar, boom grip (that is only the covering where the hands hold)
+
 **Cruise**:
 Open-ended sailing with no score, goal, timer or way to lose.
 _Avoid_: Level, race, mission
