@@ -34,6 +34,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2027-01-01 | #56 | MacBook Air M1 (2020), test browser | 2880 × 1416, 479,000 to 557,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #57 | MacBook Air M1 (2020), test browser | 2880 × 1416, 506,000 to 584,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #60, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 329,000 to 703,000 triangles | 60 | 18 ms |
+| 2027-01-01 | #69, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 330,000 to 821,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -258,6 +259,21 @@ With the limit on, on the computer's own screen, `#fps` stayed at 60, and no fra
 For #60 the finished windsurfer, boom and boards were measured together on 2027-01-01, on the MacBook Air M1's own screen with its limit of 60 on, in a visible test browser at 2880 × 1800. The rig sailed about 3.5 seconds past each of the ten places with the longboard. The rate was 60.0 at every one, and no frame was skipped. The heaviest by triangles are the pine cove (703,000), the sea arch (615,000), the beach (613,000) and the limestone cliffs (599,000). The first half second at each place isn't counted.
 
 The page is 1,321 kB, or 540 kB compressed. Opened from the disk, the title shows after about 0.06 s, and the picture behind it moves after about 2.7 s, where it took 2.2 s for #42. The new boom and the three boards add about 0.1 s of that, next to the page as it was just before them. Fitting the hair to the head takes about 0.4 s, most of it spent on finding the skin below each strand, so that is the first place to look if opening has to be faster.
+
+For #69 the ground has grass, ripples, pebbles and needles close by, and a wet edge at the water. All of it is shading and adds no triangles. The close details come from a small table of random values that is made at the start, where one look replaces four calculations, and each is left out where a pixel is too large to show it. Working them out like the broad patches cost up to 5 ms. Measured on 2027-01-01 on the MacBook Air M1, without the rig, in a test browser that waits for the graphics card after every third frame, so compare only within this table. The picture was 2880 × 1800. The times are the median of 7 blocks of 24 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Pine cove, 10 metres off the sand | 11.0 ms | 12.1 ms |
+| Beach | 11.7 ms | 12.7 ms |
+| Olive terraces | 9.5 ms | 10.0 ms |
+| Sand below the terraces, as close as the rig gets | 10.2 ms | 11.0 ms |
+| Foot of the cliffs, as close as the rig gets | 9.8 ms | 11.3 ms |
+| Beach from 230 metres off | 10.8 ms | 11.3 ms |
+
+With the limit on, on the computer's own screen, the rate was 60.0 at all ten places, and also close to the beach and in the pine cove, and no frame took more than 18 ms. The first half second at each place isn't counted. The most triangles, 821,000, are in the pine cove close to the sand, where the old ground gives the same number. While another program kept the graphics card busy, the rate fell to about 30, with the old ground as well.
+
+The page is 1,330 kB, or 544 kB compressed. The picture moves about 2.84 s after opening, where it took about 2.77 s with the old ground on the same day.
 
 ## On a slower computer
 

@@ -7,6 +7,7 @@ import { plantAlong, type Spot } from './scattering';
 import { isLevel, type Site } from './placing';
 import { terracesAt } from './terraces';
 import { villageAt } from './village';
+import { WASHED_BOULDER } from './waterline';
 
 interface Area {
   readonly west: number;
@@ -56,7 +57,7 @@ function scatter(random: Random, area: Area, spacing: number, sizeAt: SizeAt) {
   return spots;
 }
 
-/** Everything that grows or lies on the island and its islets, around the buildings and among the olive trees given. */
+/** Everything that grows or lies on the island and its islets, around the buildings and among the olive trees given, and where the pines stand. */
 export function createPlanting(buildings: readonly Site[], olives: readonly Spot[]) {
   const random = createRandom(11);
   const beach = island.landmarks.find(({ name }) => name === 'Sandy beach')!;
@@ -127,15 +128,17 @@ export function createPlanting(buildings: readonly Site[], olives: readonly Spot
   boulders.push(...scatter(windy, ISLETS, 3.2, isletBoulderAt));
 
   const share = <T>(all: readonly T[], part: number, parts: number) => all.filter((_, i) => i % parts === part);
+  const allPines = [...pines, ...covePines];
   // The last number of each only has to differ, so that no two kinds share their shapes and turns.
-  return [
-    ...[0, 1].flatMap((i) => plantAlong(createPine, share([...pines, ...covePines], i, 2), 100 + i)),
+  const pieces = [
+    ...[0, 1].flatMap((i) => plantAlong(createPine, share(allPines, i, 2), 100 + i)),
     ...plantAlong(createCypress, cypresses, 200),
     ...plantAlong(createBush, bushes, 300),
-    ...plantAlong(createBoulder, boulders, 400),
+    ...plantAlong(createBoulder, boulders, 400, WASHED_BOULDER),
     ...plantAlong(createOlive, olives, 500),
     ...[0xe8503a, 0x2f8fb8, 0xf5c242].flatMap((towel, i) =>
       plantAlong(() => createParasol(towel), share(parasols, i, 3), 600 + i),
     ),
   ];
+  return { pieces, pines: allPines };
 }

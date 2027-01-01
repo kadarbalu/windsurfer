@@ -2,6 +2,8 @@
 
 First noted for #42 on 2026-12-31, from pictures at ten places round the island by day, at sunset and at night. Looked at again for #60 on 2027-01-01 by day at six places near the shore, beside the finished windsurfer, boom and boards.
 
+Since then #69 has given the ground its texture, the foot of the cliffs its stones, and sand, rocks and walls a wet edge. What follows is how it was before that.
+
 Up close, the island looks plain beside the rig and water, and the finished rig makes that stand out more. From a distance it still fits. The plainest things come first:
 
 1. **Ground**: grass and sand are smooth patches of colour with too little texture to see. It shows most in the west cove and below the olive terraces, where the rig sails close to a bare green slope.

@@ -57,12 +57,12 @@ export function createRibbon(upper: readonly THREE.Vector3Like[], lower: readonl
   return ribbon;
 }
 
-/** Everything painted with its own flat colours shares this. */
+/** Everything painted with its own flat colours shares this, except for what is wet at the water. */
 export const PAINTED = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
 
 /** One mesh of many painted shapes, casting and catching shadows. */
-export function createPainted(shapes: THREE.BufferGeometry[]) {
-  const mesh = new THREE.Mesh(join(...shapes), PAINTED);
+export function createPainted(shapes: THREE.BufferGeometry[], material = PAINTED) {
+  const mesh = new THREE.Mesh(join(...shapes), material);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
