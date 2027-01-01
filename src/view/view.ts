@@ -37,11 +37,11 @@ export function createView(canvas: HTMLCanvasElement, bodyModel: BodyModel) {
   const foam = createFoamUniforms();
   const sea = createSea(scene, swell, daylight, rigShadow, foam);
   const land = createLand(scene, rigShadow);
-  const board = BOARDS[0]!;
-  const wake = createWake(scene, swell, daylight, rigShadow, foam, board);
+  const design = BOARDS[0]!;
+  const wake = createWake(scene, swell, daylight, rigShadow, foam, design);
   const changingSides = createChangingSides();
-  const rig = createRig(scene, daylight, bodyModel, rigShadow, board);
-  const spray = createSpray(scene, daylight, board);
+  const rig = createRig(scene, daylight, bodyModel, rigShadow, design);
+  const spray = createSpray(scene, daylight, design);
   const sailboats = createSailboats(scene);
   const seagulls = createSeagulls(scene);
   const dolphins = createDolphins(scene, daylight);

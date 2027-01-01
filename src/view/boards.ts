@@ -11,7 +11,7 @@ export interface BoardDesign {
   readonly scoop: { readonly height: number; readonly from: number };
   /** How far the rounding of the edges reaches in over the deck, and in under the board at the middle and the tail. */
   readonly rails: { readonly over: number; readonly under: number; readonly underTail: number };
-  /** GLSL that sets `colour` at `at`, in metres, where `inside` is how far it is from the edge. Underneath that is negative. */
+  /** GLSL that sets `colour` at `at`, in metres, where `inside` is how far it is from the edge. Underneath that is negative. It may use `band` and `noise`. */
   readonly paintwork: string;
   /** Where the deck pad begins and ends, and how far inside the edge it stays. */
   readonly pad: { readonly from: number; readonly to: number; readonly inset: number; readonly colour: number; readonly grooves: Grooves };
@@ -25,7 +25,7 @@ export interface BoardDesign {
 
 export type Grooves = 'diamonds' | 'squares' | 'planks';
 
-export interface FinShape {
+interface FinShape {
   /** Where its front edge meets the board. */
   readonly from: number;
   readonly depth: number;
@@ -62,7 +62,7 @@ export const BOARDS: readonly BoardDesign[] = [
       colour = mix(colour, ${paint(0xe3a83c)}, band(at.z, 1.055, 1.07));`,
     pad: { from: -0.6, to: 1.03, inset: 0.058, colour: 0xc3d5d3, grooves: 'diamonds' },
     slot: { from: -0.29, to: -0.045 },
-    straps: [...both(0.262, 0.42), ...both(0.19, 0.89, 0.2)],
+    straps: [...both(0.26, 0.42, 0.04), ...both(0.19, 0.89, 0.2)],
     strapColour: 0x1d3550,
     fin: { from: 0.83, depth: 0.34, length: 0.13, sweep: 0.09, colour: 0x14708a },
   },
@@ -80,9 +80,9 @@ export const BOARDS: readonly BoardDesign[] = [
       colour = mix(colour, ${paint(0xe08a2e)}, band(slant, -0.79, -0.735));
       // Charcoal underneath.
       colour = mix(colour, ${paint(0x2c3740)}, band(inside, -9.0, -0.02));`,
-    pad: { from: -0.56, to: 0.97, inset: 0.034, colour: 0x9da9ad, grooves: 'squares' },
+    pad: { from: -0.56, to: 0.995, inset: 0.03, colour: 0x9da9ad, grooves: 'squares' },
     slot: { from: -0.25, to: -0.05 },
-    straps: [...both(0.239, 0.475), { x: 0, z: 0.87 }],
+    straps: [...both(0.235, 0.475, 0.06), { x: 0, z: 0.865 }],
     strapColour: 0xe08a2e,
     fin: { from: 0.72, depth: 0.25, length: 0.115, sweep: 0.12, colour: 0xe08a2e },
   },
@@ -101,7 +101,7 @@ export const BOARDS: readonly BoardDesign[] = [
       colour = mix(colour, ${paint(0x1f4f78)}, band(inside, 0.03, 0.042));`,
     pad: { from: -0.72, to: 1.16, inset: 0.046, colour: 0xd9c49a, grooves: 'planks' },
     slot: { from: -0.34, to: -0.045 },
-    straps: [...both(0.258, 0.42), ...both(0.175, 0.98, 0.16)],
+    straps: [...both(0.252, 0.42, 0.05), ...both(0.175, 0.98, 0.16)],
     strapColour: 0x1f4f78,
     fin: { from: 0.86, depth: 0.42, length: 0.19, sweep: 0.2, colour: 0x1f4f78 },
   },

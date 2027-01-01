@@ -1,10 +1,10 @@
 import * as THREE from 'three';
+import { createBoardBody, createFin, createPad } from './boardBody';
 import type { BoardDesign, Grooves } from './boards';
 import type { Daylight } from './daylight';
 import { createFootstraps } from './footstraps';
 import { NOISE_GLSL, NOISE_SLOPE_GLSL } from './glsl';
 import { finish } from './gloss';
-import { createFin, createHull, createPad } from './hull';
 import { createMastSlot } from './mastFoot';
 
 /** `band` is 1 where a value lies between two others, with a soft edge a pixel wide. */
@@ -99,7 +99,7 @@ export function createBoard(daylight: Daylight, design: BoardDesign) {
   const fin = new THREE.Mesh(createFin(design), glass);
   const board = new THREE.Group();
   board.add(
-    new THREE.Mesh(createHull(design), skin),
+    new THREE.Mesh(createBoardBody(design), skin),
     new THREE.Mesh(createPad(design), foam),
     new THREE.Mesh(straps, cloth),
     new THREE.Mesh(fixings, metal),

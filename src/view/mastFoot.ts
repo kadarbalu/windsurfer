@@ -23,10 +23,11 @@ function strip(from: number, to: number, half: number) {
 /** What is on the board: the slot with its frame, its dark inside, and the plate that is clamped in it under the mast. */
 export function createMastSlot({ slot }: BoardDesign) {
   const half = SLOT.width / 2;
+  const opening = strip(slot.from + SLOT.frame, slot.to - SLOT.frame, half);
   const outside = strip(slot.from, slot.to, half + SLOT.frame);
-  outside.holes.push(strip(slot.from + SLOT.frame, slot.to - SLOT.frame, half));
+  outside.holes.push(opening);
   const frame = new THREE.ExtrudeGeometry(outside, { depth: SLOT.height, bevelEnabled: false, curveSegments: 12 });
-  const inside = new THREE.ShapeGeometry(strip(slot.from + SLOT.frame, slot.to - SLOT.frame, half));
+  const inside = new THREE.ShapeGeometry(opening);
   const plate = turned([[0.044, 0], [0.044, 0.006], [0.041, 0.009], [0.027, 0.01], [0.025, 0.018], [0.014, 0.019], [0, 0.019]]);
   return {
     fittings: mergeGeometries([

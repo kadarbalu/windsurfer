@@ -5,9 +5,9 @@ import type { BoardDesign } from './boards';
 import { createSheet, steps } from './sheet';
 import { DECK } from './tackSteps';
 
-export const PAD_THICKNESS = 0.008;
-/** The deck below the pad. */
-export const HULL_TOP = DECK - PAD_THICKNESS;
+const PAD_THICKNESS = 0.008;
+/** How high the board itself is, below the pad. */
+const BELOW_PAD = DECK - PAD_THICKNESS;
 /** How much thinner the tips are, as a share of the thickness. */
 const THINNER_NOSE = 0.6;
 const THINNER_TAIL = 0.45;
@@ -19,15 +19,15 @@ const WIDEST = 0.48;
 const ROUND = 7;
 
 /** How high the deck and the bottom are at a distance behind the middle of the rig. */
-export function heightsAlong({ outline: { nose, tail }, scoop, thickness }: BoardDesign) {
+function heightsAlong({ outline: { nose, tail }, scoop, thickness }: BoardDesign) {
   const ahead = (z: number) => clamp((scoop.from - z) / (scoop.from - nose), 0, 1) ** 2;
   const behind = (z: number) => clamp((z - TAPERS_FROM) / (tail - TAPERS_FROM), 0, 1) ** 2;
-  const top = (z: number) => HULL_TOP + scoop.height * ahead(z);
+  const top = (z: number) => BELOW_PAD + scoop.height * ahead(z);
   return { top, bottom: (z: number) => top(z) - thickness * (1 - THINNER_NOSE * ahead(z) - THINNER_TAIL * behind(z)) };
 }
 
 /** The board's body. Its `aInside` is how far each point is from the edge, in metres, and negative underneath. */
-export function createHull(design: BoardDesign) {
+export function createBoardBody(design: BoardDesign) {
   const { outline, rails } = design;
   const { edge, tail } = outline;
   const { top, bottom } = heightsAlong(design);
@@ -77,7 +77,13 @@ export function createPad({ outline, pad }: BoardDesign) {
   const bevel = 0.003;
   /** It reaches a little into the board, which is no longer flat this near the edge. */
   const sunk = 0.004;
-  const right = [...steps(0, 1, 8).map((t) => pad.from + corner * t ** 2), ...steps(pad.from + corner, pad.to - corner, 40).slice(1, -1), ...steps(1, 0, 8).map((t) => pad.to - corner * t ** 2)].map((z) => {
+  // Close together where the corners are round.
+  const places = [
+    ...steps(0, 1, 8).map((share) => pad.from + corner * share ** 2),
+    ...steps(pad.from + corner, pad.to - corner, 40).slice(1, -1),
+    ...steps(1, 0, 8).map((share) => pad.to - corner * share ** 2),
+  ];
+  const right = places.map((z) => {
     const toEnd = Math.min(1, Math.min(z - pad.from, pad.to - z) / corner);
     return new THREE.Vector2(outline.halfWidth(z) - pad.inset - corner * (1 - Math.sqrt(1 - (1 - toEnd) ** 2)), -z);
   });
@@ -90,7 +96,7 @@ export function createPad({ outline, pad }: BoardDesign) {
     bevelSegments: 2,
   })
     .rotateX(-Math.PI / 2)
-    .translate(0, HULL_TOP - sunk + bevel, 0);
+    .translate(0, BELOW_PAD - sunk + bevel, 0);
 }
 
 /** The fin below the tail: curved backwards, and thicker in front than behind. */

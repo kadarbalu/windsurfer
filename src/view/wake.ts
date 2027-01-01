@@ -26,7 +26,7 @@ export function createWake(
   { outline }: BoardDesign,
 ) {
   const stern = outline.tail - UNDER_TAIL;
-  const sternWidth = outline.halfWidth(stern);
+  const halfStern = outline.halfWidth(stern);
   const trail: { x: number; z: number; sideX: number; sideZ: number; strength: number; age: number }[] = [];
   const positions = new Float32Array(POINTS * 6);
   const strengths = new Float32Array(POINTS * 2);
@@ -112,7 +112,7 @@ export function createWake(
         const point = trail[Math.min(i, trail.length - 1)]!;
         // Foam fades with time, and in any case before the trail's end.
         const age = Math.min(1, Math.max(point.age / FOAM_SECONDS, (i - 1 + sinceLast) / (POINTS - 2)));
-        const width = sternWidth + age * 1.3;
+        const width = halfStern + age * 1.3;
         positions.set(
           [
             point.x - point.sideX * width, 0.03, point.z - point.sideZ * width,
