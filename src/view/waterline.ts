@@ -4,12 +4,16 @@ import { PAINTED } from './shapes';
 /** How far above still water sand, and rocks and walls, stay wet, in metres. Waves break higher against what is steep. */
 export const WET_SAND = 0.24;
 export const WET_STONE = 0.62;
+/** Boulders lie on sand as well as below cliffs, so they are wet to a height in between. */
+const WET_BOULDER = 0.4;
+/** How far up and down the edge of what is wet fades out on walls and boulders, in metres. */
+const WET_EDGE = 0.09;
 /** How rough what is wet looks, where dry land is 1. */
 const WET_ROUGHNESS = 0.42;
 
 /**
  * `wetness(place, top, soft)` gives how wet land is, from 0 to 1. It is wet up to about `top` metres above still water,
- * along an uneven edge that is `soft` metres high. The band keeps its place, whatever the waves do.
+ * along an uneven edge that fades out over `soft` metres up and down. The band keeps its place, whatever the waves do.
  * `wetColour` and `wetRoughness` give what water makes of a dry surface. Needs `NOISE_GLSL`.
  */
 export const WET_GLSL = /* glsl */ `
@@ -47,7 +51,7 @@ function createWashed(top: number) {
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
-        float wet = wetness(vWashedAt, ${top.toFixed(4)}, 0.09);
+        float wet = wetness(vWashedAt, ${top.toFixed(4)}, ${WET_EDGE.toFixed(4)});
         diffuseColor.rgb = wetColour(diffuseColor.rgb, wet);`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = wetRoughness(roughnessFactor, wet);');
@@ -59,5 +63,4 @@ function createWashed(top: number) {
 
 /** For walls that stand in the water. */
 export const WASHED_WALL = createWashed(WET_STONE);
-/** For boulders. They lie on the shore, so they are wet hardly higher than the sand around them. */
-export const WASHED_BOULDER = createWashed(0.34);
+export const WASHED_BOULDER = createWashed(WET_BOULDER);

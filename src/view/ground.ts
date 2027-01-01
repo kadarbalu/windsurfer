@@ -21,7 +21,7 @@ const CLIFF_FOOT = 18;
 /** How much the ground at a place by the water lies below a cliff, from 0 to 1. `inland` is how far the place is from `shore`. */
 function cliffAbove(x: number, z: number, inland: number, shore: Point) {
   if (inland > CLIFF_FOOT) return 0;
-  // The islets and the arch's pillar are bare rock all round.
+  // The islets and the arch's pillar are bare rock all round. Stonework hides the ground under the piers.
   if (island.nearestCoast(x, z).distance > 0) return 1;
   const further = CLIFF.inland / inland;
   const height = island.elevationAt(shore.x + (x - shore.x) * further, shore.z + (z - shore.z) * further);
@@ -94,7 +94,7 @@ const CLOSE_GLSL = /* glsl */ `
   vec4 chancesOf(vec2 cell) {
     return textureLod(uChances, (cell + 0.5) / ${CHANCES.toFixed(1)}, 0.0);
   }
-  // The same smooth value as 'noise' gives, but from one look into the table.
+  // Smooth random values like those of 'noise', but from one look into the table. They repeat after as many cells as it has.
   float quickNoise(vec2 p) {
     vec2 f = fract(p);
     return textureLod(uChances, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${CHANCES.toFixed(1)}, 0.0).r;
@@ -109,14 +109,14 @@ const CLOSE_GLSL = /* glsl */ `
     float shown = shownAt(perMetre * across, perMetre * down);
     return shown == 0.0 ? 0.0 : shown * (quickNoise(perMetre * p) - 0.5);
   }
-  // Thin strokes, 'width' of them in a metre one way and 'length' the other. They lean one way where 'lean' is 0, another
+  // Thin strokes, 'abreast' of them in a metre side by side and 'inRow' end to end. They lean one way where 'lean' is 0, another
   // where it is 1, and hardly cross in between, or they would look woven.
-  float strokes(vec2 p, vec2 across, vec2 down, float width, float length, float lean) {
+  float strokes(vec2 p, vec2 across, vec2 down, float abreast, float inRow, float lean) {
     float one = 1.0 - smoothstep(0.35, 0.60, lean);
     float other = smoothstep(0.40, 0.65, lean);
     float sum = 0.0;
-    if (one > 0.0) sum += one * detail(p, across, down, mat2(0.97 * width, -0.24 * length, 0.24 * width, 0.97 * length));
-    if (other > 0.0) sum += other * detail(p + 31.0, across, down, mat2(0.84 * width, 0.54 * length, -0.54 * width, 0.84 * length));
+    if (one > 0.0) sum += one * detail(p, across, down, mat2(0.97 * abreast, -0.24 * inRow, 0.24 * abreast, 0.97 * inRow));
+    if (other > 0.0) sum += other * detail(p + 31.0, across, down, mat2(0.84 * abreast, 0.54 * inRow, -0.54 * abreast, 0.84 * inRow));
     return 1.7 * sum;
   }
   // Loose stones on a grid that hides itself, as each has its own place, size and shade. 'share' of the places hold one.
@@ -129,13 +129,15 @@ const CLOSE_GLSL = /* glsl */ `
     vec2 at = turn * p;
     vec2 cell = floor(at);
     vec4 chances = chancesOf(cell);
-    if (chances.r > share) return vec3(0.0);
+    if (chances.r >= share) return vec3(0.0);
     float shade = chances.g;
     vec2 off = at - cell - 0.5 - 0.3 * (chances.ab - 0.5);
     // Longer one way than the other, and turned.
     float angle = 40.0 * chances.a;
     off = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * off * vec2(1.0, 1.45);
-    float away = length(off) / mix(0.2, 0.34, fract(7.0 * chances.b));
+    // Where fewer lie they are smaller too. Otherwise the edge of a patch would cut stones in half.
+    float size = mix(0.2, 0.34, fract(7.0 * chances.b)) * smoothstep(0.0, 0.1, share - chances.r);
+    float away = length(off) / max(size, 0.001);
     return vec3(shown * (1.0 - smoothstep(0.82, 1.0, away)), shade, shown * max(0.0, 1.0 - away * away));
   }
 `;
@@ -153,7 +155,7 @@ const GROUND_GLSL = /* glsl */ `
     float broad = noise(p.xz * 0.035);
     float patchy = noise(p.xz * 0.16 + 5.0);
     float fine = quickNoise(p.xz * 0.9);
-    float grain = quickNoise(p.xz * 5.0);
+    float grain = 0.5 + detail(p.xz, across, down, mat2(5.0, 0.0, 0.0, 5.0));
     float pixel = max(length(across), length(down));
 
     float steep = (1.0 - smoothstep(0.70, 0.83, normal.y + (patchy - 0.5) * 0.16));
@@ -165,6 +167,8 @@ const GROUND_GLSL = /* glsl */ `
     wet = wetness(p, mix(${WET_SAND.toFixed(4)}, ${WET_STONE.toFixed(4)}, max(steep, fallen * 0.5)), mix(0.07, 0.10, steep));
     // Beyond this nothing below would show.
     bool close = pixel < 0.9 && steep < 1.0 && paved < 1.0;
+    // Dry patches and needles change the colour of large areas, so they go first, and the hills keep theirs from far off.
+    float near = 1.0 - smoothstep(0.08, 0.45, pixel);
 
     vec3 soft = vec3(0.0);
     if (grown < 1.0) {
@@ -204,20 +208,22 @@ const GROUND_GLSL = /* glsl */ `
         float blades = leaves + 0.8 * strokes(p.xz + 7.0, across, down, 31.0, 6.0, grain);
         // As much is drier than the rest as is greener.
         float dry = detail(p.xz + 71.0, across, down, mat2(0.50, 0.21, -0.21, 0.50)) + 0.5 * tufts;
-        // Dry patches and needles change the colour of large areas, so they go first, and the hills keep theirs from far off.
-        float near = 1.0 - smoothstep(0.08, 0.45, pixel);
         plants = mix(plants, ${paint(0xd9c27a)}, near * 0.75 * smoothstep(0.08, 0.38, dry));
         plants = mix(plants, ${paint(0x5f8238)}, near * 0.55 * smoothstep(0.08, 0.38, -dry));
         plants *= 1.0 + 0.45 * tufts + 0.50 * blades;
         rise += grown * (0.06 * tufts + 0.02 * leaves);
-        float needled = smoothstep(0.25, 0.6, uses.z + 0.5 * (fine - 0.5) + 0.3 * tufts) * near;
-        if (needled > 0.0) {
-          float needles = strokes(p.xz + 17.0, across, down, 24.0, 3.4, grain);
-          vec3 litter = mix(${paint(0x8f6238)}, ${paint(0xc2925a)}, clamp(0.5 + 0.9 * needles + 0.5 * tufts, 0.0, 1.0));
-          plants = mix(plants, litter, 0.85 * needled);
-        }
       }
       soft = mix(soft, plants, grown);
+    }
+    // Needles fall on grass and sand alike.
+    if (close && uses.z > 0.0) {
+      float clumps = detail(p.xz + 43.0, across, down, mat2(2.1, 0.9, -0.9, 2.1));
+      float needled = smoothstep(0.25, 0.6, uses.z + 0.5 * (fine - 0.5) + 0.3 * clumps) * near * (1.0 - wet);
+      if (needled > 0.0) {
+        float needles = strokes(p.xz + 17.0, across, down, 24.0, 3.4, grain);
+        vec3 litter = mix(${paint(0x8f6238)}, ${paint(0xc2925a)}, clamp(0.5 + 0.9 * needles + 0.5 * clumps, 0.0, 1.0));
+        soft = mix(soft, litter, 0.85 * needled);
+      }
     }
 
     // Layers of rock that dip and wander a little, with weathered streaks down the face.

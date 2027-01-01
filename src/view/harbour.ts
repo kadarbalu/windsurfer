@@ -71,25 +71,25 @@ const createBollard = (x: number, y: number, z: number) =>
 export function createHarbour() {
   const { quay, piers, boats } = island;
   const stonework = [...createQuay(), ...piers.flatMap(createPier)];
-  const shapes: THREE.BufferGeometry[] = [];
+  const fittings: THREE.BufferGeometry[] = [];
 
   const lamps: THREE.Vector3Like[] = [];
   const addLamp = (x: number, z: number, ground: number) => {
-    shapes.push(shade(new THREE.CylinderGeometry(0.05, 0.09, LAMP_HEIGHT, 6).translate(x, ground + LAMP_HEIGHT / 2, z), IRON));
+    fittings.push(shade(new THREE.CylinderGeometry(0.05, 0.09, LAMP_HEIGHT, 6).translate(x, ground + LAMP_HEIGHT / 2, z), IRON));
     lamps.push({ x, y: ground + LAMP_HEIGHT + 0.15, z });
   };
   for (let x = quay.west + 24; x < quay.east - 10; x += 16) {
     const { z } = inlandOfSouthCoast(x, 2.2);
     addLamp(x, z, quay.height);
     const edge = inlandOfSouthCoast(x + 8, 1);
-    shapes.push(createBollard(edge.x, quay.height + 0.1, edge.z));
+    fittings.push(createBollard(edge.x, quay.height + 0.1, edge.z));
   }
   for (const { to, height } of piers) addLamp(to.x, to.z, height);
 
   boats.forEach(({ x, z, heading, length, halfWidth }, i) => {
     const style: BoatStyle = { length, halfWidth, kind: 'fishing', ...HULLS[i % HULLS.length]! };
-    shapes.push(...put(createBoat(style), { x, z }, 0, -heading));
+    fittings.push(...put(createBoat(style), { x, z }, 0, -heading));
   });
   // Just above the highest paving, so that light can lie on it.
-  return { stonework, shapes, lamps, pavingHeight: Math.max(quay.height, ...piers.map(({ height }) => height)) + 0.15 };
+  return { stonework, fittings, lamps, pavingHeight: Math.max(quay.height, ...piers.map(({ height }) => height)) + 0.15 };
 }

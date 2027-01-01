@@ -55,7 +55,7 @@ export function createLand(scene: THREE.Scene, rigShadow: RigShadow) {
     arch,
     createPainted(village.walls),
     createPainted(harbour.stonework, WASHED_WALL),
-    createPainted(harbour.shapes),
+    createPainted(harbour.fittings),
     createPainted(terraces.shapes),
     createPainted(createBeachedBoats()),
     createPainted(lighthouse.shapes),

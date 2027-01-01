@@ -264,16 +264,16 @@ For #69 the ground has grass, ripples, pebbles and needles close by, and a wet e
 
 | Where | Before | After |
 | --- | --- | --- |
-| Pine cove, 10 metres off the sand | 11.1 ms | 11.9 ms |
-| Beach | 11.7 ms | 12.5 ms |
-| Olive terraces | 9.5 ms | 9.9 ms |
-| Sand below the terraces, as close as the rig gets | 10.1 ms | 11.0 ms |
-| Foot of the cliffs, as close as the rig gets | 9.9 ms | 11.2 ms |
-| Beach from 230 metres off | 10.8 ms | 11.2 ms |
+| Pine cove, 10 metres off the sand | 11.0 ms | 12.1 ms |
+| Beach | 11.7 ms | 12.7 ms |
+| Olive terraces | 9.5 ms | 10.0 ms |
+| Sand below the terraces, as close as the rig gets | 10.2 ms | 11.0 ms |
+| Foot of the cliffs, as close as the rig gets | 9.8 ms | 11.3 ms |
+| Beach from 230 metres off | 10.8 ms | 11.3 ms |
 
-With the limit on, on the computer's own screen, the rate was 60.0 at all ten places, and also close to the beach and in the pine cove, and no frame took more than 18 ms. The first half second at each place isn't counted. While another program kept the graphics card busy, the rate fell to about 30, with the old ground as well.
+With the limit on, on the computer's own screen, the rate was 60.0 at all ten places, and also close to the beach and in the pine cove, and no frame took more than 18 ms. The first half second at each place isn't counted. The most triangles, 821,000, are in the pine cove close to the sand, where the old ground gives the same number. While another program kept the graphics card busy, the rate fell to about 30, with the old ground as well.
 
-The page is 1,330 kB, or 543 kB compressed. The picture moves about 2.85 s after opening, where it took about 2.78 s with the old ground on the same day.
+The page is 1,330 kB, or 544 kB compressed. The picture moves about 2.84 s after opening, where it took about 2.77 s with the old ground on the same day.
 
 ## On a slower computer
 
