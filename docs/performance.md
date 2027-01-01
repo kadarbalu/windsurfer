@@ -29,6 +29,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #38 | MacBook Air M1 (2020), test browser | 2880 × 1626, 437,000 to 493,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #39 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 1,196,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #41 | MacBook Air M1 (2020), test browser on a 100 Hz screen | 2880 × 1800, 419,000 to 490,000 triangles | 72 to 77 | 21 ms |
+| 2026-12-31 | #42, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 234,000 to 613,000 triangles | 60 | 19 ms |
 
 ## What a frame costs
 
@@ -204,9 +205,15 @@ For #41 the sea has whitecaps, and the wake and the shore have natural foam. All
 
 Blocks at one place differed by up to about 2 ms, so on this graphics card the foam makes no difference that stands out. Building the scene at the start takes about 0.3 s longer.
 
-With the limit on, `#fps` was read off the beach on an external screen that shows 100 frames per second. It gave 72 to 77, and no frame took more than 21 ms once the first five seconds were over. In those one frame took 160 ms. The rate on the computer's own screen, which shows 60, has yet to be noted.
+With the limit on, `#fps` was read off the beach on an external screen that shows 100 frames per second. It gave 72 to 77, and no frame took more than 21 ms once the first five seconds were over. In those one frame took 160 ms. The rate on the computer's own screen is noted for #42.
 
 Slower computers get the same foam. Drawn without a graphics card, a frame took about 5% longer on the open side in a gust, and about 18% longer close to the cliffs, where foam fills much of the water. The steps to a plainer picture draw fewer of those pixels too.
+
+For #42 everything was measured together on 2026-12-31, on the MacBook Air M1's own screen with its limit of 60 on, in a visible test browser at 2880 × 1800. The rig sailed about 4.5 seconds past each of the ten places. The rate was 60.0 at every one, and no frame was skipped. The heaviest by triangles are the pine cove (613,000), the sea arch (524,000), the beach (523,000) and the limestone cliffs (509,000). The first half second at each place isn't counted.
+
+The sparkle on calm water is now broken up by the finest ripples. That changed the median time for a frame by 1% or less on the open side in a gust, in the west cove and on the sheltered side. The picture was 2880 × 1800, without the frame rate limit. That is less than the runs differ.
+
+The page is 1,292 kB, or 526 kB compressed. Opened from the disk, the title shows after about 0.05 s, and the picture behind it moves after about 2.2 s. The download comes on top of that.
 
 ## On a slower computer
 
@@ -220,3 +227,13 @@ The game measures its own pace. After two slow stretches in a row, below 45 fram
 | 3 | about 95 ms |
 
 A graphics card should gain more from fewer pixels than this browser does. With `#fps` the picture's size shows which step is drawn: it shrinks to 80%, 64% and 50% of the full width and height on a screen with up to 1.5 pixels per point. With 2 or more it shrinks to 72%, 51% and 38%, so that the plainest picture has 0.75 pixels per point there, as it had before #33.
+
+For #42 the effects of the new look were left out one at a time, to see whether the steps should drop any. On the MacBook Air M1 at 2880 × 1800, on the open side in a gust, close to the cliffs and in the west cove, without the frame rate limit and waiting for the graphics card after every third frame:
+
+| Left out | Time saved, fullest picture |
+| --- | --- |
+| The two finest sizes of ripples | 5 to 10% |
+| Three of the four samples for the shadow's soft edge | 1 to 5% |
+| Everything new in the water's and rig's shading | 27 to 33% |
+
+The steps leave out none of them. The last row is an upper limit: without its foam, shadow and sparkle the sea would plainly look different, and fewer shadow samples would give a blocky edge. Side by side off the beach, the four steps as they are look alike apart from their sharpness. Drawing fewer pixels already makes them all cheaper: a frame of about 13 ms takes 5.3 to 5.8 ms at step 2 and 4.2 to 4.7 ms at step 3. At those two steps, leaving out the very finest ripples saved 2% or less. Leaving out both sizes made the water near the board look visibly smoother, so it would not go by unnoticed.

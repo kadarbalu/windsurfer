@@ -28,6 +28,11 @@ const SPREAD_OF_RIPPLES = 0.1;
 /** How strongly the water sparkles, and the brightest it gets, as a share of the sun's or moon's own glint. */
 const SPARKLE = 1.6;
 const BRIGHTEST_SPARKLE = 1.4;
+/**
+ * The finest ripples break up the sparkle at least this strongly, where 1 is their strength on the open side in the
+ * prevailing wind. Where the water is calm they are too faint for that, and the sun or moon would show as one flat white patch.
+ */
+const LEAST_FINE_IN_SPARKLE = 0.9;
 /** How much of the water's own colour the rig's shadow takes away. Light also comes in from the sky and from the side. */
 const SHADED = 0.5;
 /** How far the ripples bend the shadow's edge: metres aside on a slope of 1. */
@@ -226,13 +231,18 @@ export function createSea(
           h += addRipples(slope, spread, uDownwind, SMALL, smallDrift(), 0.11, detail, pixel);
           // The finest ones only tilt the surface, so the water keeps its colours. They answer most to gusts, but hardly
           // show where the swell is small, so the sheltered side stays calm. Each size runs a little aside, or their
-          // rows would line up.
+          // rows would line up. Only the sparkle gets them at nearly full strength everywhere.
           float fine = mix(0.3, uRoughness * uRoughness, charted.y);
-          addRipples(slope, spread, turned(uDownwind, -0.34), vec2(4.5, 2.4), vec2(uTime * 3.1, 2.0), 0.034, fine, pixel);
-          addRipples(slope, spread, turned(uDownwind, 0.42), vec2(11.5, 6.7), vec2(uTime * 5.2, 7.0), 0.011, fine, pixel);
+          float fineInSparkle = max(fine, ${LEAST_FINE_IN_SPARKLE.toFixed(4)});
+          vec2 fineSlope = vec2(0.0);
+          addRipples(fineSlope, spread, turned(uDownwind, -0.34), vec2(4.5, 2.4), vec2(uTime * 3.1, 2.0), 0.034, fineInSparkle, pixel);
+          addRipples(fineSlope, spread, turned(uDownwind, 0.42), vec2(11.5, 6.7), vec2(uTime * 5.2, 7.0), 0.011, fineInSparkle, pixel);
+          vec2 sparkleSlope = slope + fineSlope;
+          slope += fineSlope * (fine / fineInSparkle);
           float shade = uLampShine * rigShade(vWorld + ${BENDS_SHADOW.toFixed(4)} * vec3(slope.x, 0.0, slope.y));
           vec3 swell = swellAt(vWorld.xz, distance * 0.02);
           slope += swell.yz;
+          sparkleSlope += swell.yz;
           vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
           float facing = clamp(dot(normal, view), 0.0, 1.0);
@@ -254,7 +264,7 @@ export function createSea(
           // Still, clear shallows mirror less sky than open water.
           vec3 colour = mix(water, skyColour(reflected), fresnel * mix(0.55, 1.0, smoothstep(0.0, 4.0, depth)));
           // The brighter the water already is, the less this adds, or an orange sunset would turn yellow.
-          colour += uGlint * (1.0 - min(colour, 1.0)) * (uLampShine * (1.0 - shade) * sparkle(slope, view, spread));
+          colour += uGlint * (1.0 - min(colour, 1.0)) * (uLampShine * (1.0 - shade) * sparkle(sparkleSlope, view, spread));
 
           float cover = whitecaps(vWorld.xz, charted.y, swell.x, pixel);
           if (charted.z < ${SHORE_FOAM_REACH.toFixed(1)}) {
