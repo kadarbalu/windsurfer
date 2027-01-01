@@ -9,6 +9,8 @@ import { createSheet, steps } from './sheet';
 import { BOOM_HEIGHT, MAST_HEIGHT } from './spars';
 
 const SAIL_FOOT = 0.42;
+/** How much lower the foot is at the back than at the mast. */
+const FOOT_DROP = 0.16;
 const ROWS = 40;
 const COLUMNS = 20;
 
@@ -22,7 +24,7 @@ const sailPoint = (level: number, back: number) => {
   const up = level + 0.09 * back * Math.sin(Math.PI * level);
   return new THREE.Vector3(
     sailBelly(up, back),
-    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - 0.16 * back * (1 - up),
+    SAIL_FOOT + up * (MAST_HEIGHT - SAIL_FOOT) - FOOT_DROP * back * (1 - up),
     back * sailWidth(up),
   );
 };
@@ -74,7 +76,7 @@ const PATCH = { reach: 0.25, opens: degrees(62), thickness: 0.004 } as const;
 function clothAside(height: number, behind: number) {
   let [up, back] = [0, 1];
   for (let i = 0; i < 8; i++) {
-    up = (height - SAIL_FOOT + 0.16 * back) / (MAST_HEIGHT - SAIL_FOOT + 0.16 * back);
+    up = (height - SAIL_FOOT + FOOT_DROP * back) / (MAST_HEIGHT - SAIL_FOOT + FOOT_DROP * back);
     back = Math.min(1, behind / sailWidth(up));
   }
   return sailBelly(up, back);
@@ -82,15 +84,16 @@ function clothAside(height: number, behind: number) {
 
 /** The corner's patch, on both sides of the cloth. Its `uv` are metres from the tip and along the arc there. */
 function createPatch() {
+  const places = steps(0.008, PATCH.reach, 14).map((reach) => steps(-PATCH.opens, PATCH.opens, 16).map((angle) => [reach, angle] as const));
+  const uv = places.map((row) => row.map(([reach, angle]) => [reach, reach * angle]));
   const sides = [-1, 1].map((side) => {
-    const rows = steps(0.008, PATCH.reach, 14).map((reach) =>
-      steps(-PATCH.opens, PATCH.opens, 16).map((angle) => {
+    const rows = places.map((row) =>
+      row.map(([reach, angle]) => {
         const height = CORNER.y + reach * Math.sin(angle);
         const behind = CORNER.z - reach * Math.cos(angle);
         return new THREE.Vector3(clothAside(height, behind) + side * PATCH.thickness, height, behind);
       }),
     );
-    const uv = steps(0.008, PATCH.reach, 14).map((reach) => steps(-PATCH.opens, PATCH.opens, 16).map((angle) => [reach, reach * angle]));
     return createSheet(rows, { extra: { uv } });
   });
   return mergeGeometries(sides);

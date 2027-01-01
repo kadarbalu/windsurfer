@@ -148,7 +148,7 @@ export function createWindsurfer(body: Body) {
         // From the boom to the mast, around with the mast in hand, and on to the boom on the other side.
         const onMast = (gybing ? mastGripInGybe : mastGripInTack)(along);
         hold.at.copy(hands[role]!).lerp(mastHolds[(end + 1) / 2]!, onMast);
-        // On its way it goes below the boom and around the harness line, letting go quickly to clear its strap.
+        // On its way it goes below the boom and around the harness line, moving off quickly to clear its strap.
         const free = Math.sin(Math.PI * onMast);
         hold.at.y -= BELOW_BOOM * free ** 0.6;
         hold.at.addScaledVector(windward, AROUND_LINE * free ** 0.6);

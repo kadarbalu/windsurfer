@@ -36,7 +36,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
   const swingingSail = new THREE.Group();
   swingingSail.position.copy(MAST_FOOT);
   const { sail: cloth, window: film, paint } = createSail(daylight);
-  const { boom, hang } = createBoom(daylight);
+  const { boom, hangLines } = createBoom(daylight);
   swingingSail.add(cloth, createMast(), boom);
   const windsurfer = createWindsurfer(createBody(bodyModel, daylight));
   const { board, fin } = createBoard(daylight);
@@ -113,7 +113,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, bodyModel: Bod
       const alongBoom = (hand: number) => 0.5 - 0.2 * inwards + hand * (0.42 - 0.12 * inwards);
       hands.forEach((hand, i) => boomAt(hand, -side, alongBoom(i)).applyMatrix4(swingingSail.matrix));
       sailTurn.copy(rig.quaternion).multiply(swingingSail.quaternion).invert();
-      hang(down.set(0, -1, 0).applyQuaternion(sailTurn), alongBoom(1), stance.across);
+      hangLines(down.set(0, -1, 0).applyQuaternion(sailTurn), alongBoom(1), stance.across);
       mastHolds.forEach((hold, i) => mastAt(hold, i).applyMatrix4(swingingSail.matrix));
       windward.set(-Math.cos(sailAngle) * side, 0, Math.sin(sailAngle) * side);
       if (gybing) {
