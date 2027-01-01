@@ -38,8 +38,6 @@ interface Riding {
   readonly lift: number;
   /** -1 turning hard left, 1 hard right. */
   readonly turn: number;
-  /** Runs on while the cruise does, in seconds. */
-  readonly time: number;
   /** How far the sail is swung towards the windsurfer, as the sine of its angle. */
   readonly crowding: number;
   /** Where the left and the right hand can hold the mast. */
@@ -76,7 +74,7 @@ export function createWindsurfer(body: Body) {
     pose(
       hands: readonly [THREE.Vector3, THREE.Vector3],
       windward: THREE.Vector3,
-      { pull, lift, turn, time, crowding, mastHolds, stance }: Riding,
+      { pull, lift, turn, crowding, mastHolds, stance }: Riding,
     ) {
       /** The side of the board they are on. */
       const side = stance.across < 0 ? -1 : 1;
@@ -179,7 +177,6 @@ export function createWindsurfer(body: Body) {
         settled * windward.x * -0.1 * pull,
       );
       body.pose(pose);
-      body.ripple(time, lift);
     },
   };
 }

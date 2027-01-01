@@ -4,7 +4,7 @@ import modelUrl from '../../models/windsurfer/windsurfer.glb?url';
 import { createHand, createHold, type Hold } from './hand';
 import { createHeadgear } from './headgear';
 import type { SailColours } from './sails';
-import { createRipple } from './shirt';
+import { creaseShirt } from './shirt';
 import { bendBetween, createSkeleton, turnFromRest } from './skeleton';
 import { HELD_RADII } from './spars';
 
@@ -15,6 +15,8 @@ const FULL_REACH = 0.985;
 /** How much of the way to a hand out of reach the chest goes. The rest comes from leaning again in the next round. */
 const CHEST_FOLLOWS = 0.8;
 const ROUNDS = 6;
+/** From the left shoulder joint to the armpit, in metres. */
+const BELOW_SHOULDER = new THREE.Vector3(-0.01, -0.09, 0);
 /** How much the neck shares in the turning of the head. */
 const NECK_SHARE = 0.45;
 
@@ -98,11 +100,10 @@ export async function loadBody() {
 
   const restHips = restingAt('thigh_l').clone().lerp(restingAt('thigh_r'), 0.5);
   const restNeck = restingAt('neck_01');
-  const ripple = createRipple(
-    [parts.get('shirt')!, parts.get('stripe')!],
-    THREE.MathUtils.lerp(restHips.y, restNeck.y, 0.35),
-    THREE.MathUtils.lerp(restHips.y, restNeck.y, 0.95),
-  );
+  creaseShirt([parts.get('shirt')!, parts.get('stripe')!], {
+    harnessTop: THREE.MathUtils.lerp(restHips.y, restNeck.y, 0.35),
+    armpit: restingAt('upperarm_l').clone().add(BELOW_SHOULDER),
+  });
 
   const torsoTurn = turnFromRest(restNeck.clone().sub(restHips).setX(0), AHEAD);
   const pelvisFromHips = restingAt('pelvis').clone().sub(restHips);
@@ -144,7 +145,6 @@ export async function loadBody() {
       materialOf('stripe').color.set(sail.pale);
       headgear.dress(sail);
     },
-    ripple,
     pose({ hips: wantedHips, chest: wantedChest, facing, look, left, right }: Pose) {
       const sides = [left, right];
       const ankles = sides.map(({ foot }) => foot.clone().setY(foot.y + ankleHeight));

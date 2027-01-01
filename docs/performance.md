@@ -30,6 +30,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2026-12-31 | #39 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 1,196,000 triangles | 60 | 18 ms |
 | 2026-12-31 | #41 | MacBook Air M1 (2020), test browser on a 100 Hz screen | 2880 × 1800, 419,000 to 490,000 triangles | 72 to 77 | 21 ms |
 | 2026-12-31 | #42, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 234,000 to 613,000 triangles | 60 | 19 ms |
+| 2027-01-01 | #55 | MacBook Air M1 (2020), test browser | 2880 × 1416, 447,000 to 502,000 triangles | 60 | 18 ms |
 
 ## What a frame costs
 
@@ -214,6 +215,15 @@ For #42 everything was measured together on 2026-12-31, on the MacBook Air M1's 
 The sparkle on calm water is now broken up by the finest ripples. That changed the median time for a frame by 1% or less on the open side in a gust, in the west cove and on the sheltered side. The picture was 2880 × 1800, without the frame rate limit. That is less than the runs differ.
 
 The page is 1,292 kB, or 526 kB compressed. Opened from the disk, the title shows after about 0.05 s, and the picture behind it moves after about 2.2 s. The download comes on top of that.
+
+For #55 the shirt no longer ripples, and has a few fixed creases instead. Measured on 2027-01-01 on the MacBook Air M1, sailing off the beach in a test browser, waiting for the graphics card after every third frame, so compare only within this table. The picture was 2880 × 1800. The times are the median of 8 blocks of 30 frames, taken in turns.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Sailing camera | 13.1 ms | 13.0 ms |
+| Camera 1.2 metres from the shirt | 9.4 ms | 9.4 ms |
+
+With the limit on, on the computer's own screen, `#fps` stayed at 60, and no frame took more than 18 ms once the first five seconds were over. In those one frame took 166 ms.
 
 ## On a slower computer
 

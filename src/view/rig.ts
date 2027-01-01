@@ -119,7 +119,7 @@ export function createRig(scene: THREE.Scene, daylight: Daylight, body: Body, ri
       }
       // How far the boom reaches over to the windsurfer.
       const crowding = Math.max(0, -Math.sin(sailAngle) * side);
-      windsurfer.pose(hands, windward, { pull, lift, turn, time, crowding, mastHolds, stance });
+      windsurfer.pose(hands, windward, { pull, lift, turn, crowding, mastHolds, stance });
     },
   };
 }
