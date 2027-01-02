@@ -19,7 +19,7 @@ const CLIFF_FOOT = 18;
 /** How much the ground at a place by the water lies below a cliff, from 0 to 1. `inland` is how far the place is from `shore`. */
 function cliffAbove(x: number, z: number, inland: number, shore: Point) {
   if (inland > CLIFF_FOOT) return 0;
-  // The islets and the arch's pillar are bare rock all round. Stonework hides the ground under the piers.
+  // The islets and the arch's pillar are bare rock all round.
   if (island.nearestCoast(x, z).distance > 0) return 1;
   const further = CLIFF.inland / inland;
   const height = island.elevationAt(shore.x + (x - shore.x) * further, shore.z + (z - shore.z) * further);
@@ -56,7 +56,8 @@ export function createLandSurface() {
     let x = west + (i % (columns + 1)) * CELL;
     let z = north + Math.floor(i / (columns + 1)) * CELL;
     let y = 0;
-    const { distance, point } = island.nearestLand(x, z);
+    // Under the piers is the sea bed. The grid is too coarse for them, and its corners would stick out of their sides.
+    const { distance, point } = island.nearestGround(x, z);
     if (Math.abs(distance) < PULLED) {
       // On the line itself there is no telling which way is inland, so look from where the point was.
       const inland = -Math.sign(distance) / Math.max(Math.abs(distance), 1e-3);

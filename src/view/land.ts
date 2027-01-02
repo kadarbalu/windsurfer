@@ -17,7 +17,6 @@ import { createRuins } from './ruins';
 import { PAINTED, createPainted } from './shapes';
 import { createTerraces } from './terraces';
 import { createVillage } from './village';
-import { WASHED_WALL } from './waterline';
 
 /** Rowing boats pulled up on the sand of the pine cove, on land that already stops the rig. */
 function createBeachedBoats() {
@@ -56,13 +55,12 @@ export function createLand(scene: THREE.Scene, rigShadow: RigShadow) {
   const ground = createGround(surface);
   const arch = createArch();
   // Close to the shore the rig's shadow reaches the beach, the quay and the arch. Boats and dolphins share the painted material.
-  for (const material of [ground.material, arch.material, PAINTED, WASHED_WALL, ...planting.materials]) rigShadow.fallOn(material);
+  for (const material of [ground.material, arch.material, PAINTED, ...harbour.materials, ...planting.materials]) rigShadow.fallOn(material);
   scene.add(
     ground,
     arch,
     createPainted(village.walls),
-    createPainted(harbour.stonework, WASHED_WALL),
-    createPainted(harbour.fittings),
+    ...harbour.parts,
     createPainted(terraces.shapes),
     createPainted(beached.shapes),
     createPainted(lighthouse.shapes),
