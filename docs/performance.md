@@ -36,6 +36,7 @@ open -a "Google Chrome" --args --disable-gpu-vsync --disable-frame-rate-limit
 | 2027-01-01 | #60, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 329,000 to 703,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #69, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 330,000 to 821,000 triangles | 60 | 18 ms |
 | 2027-01-01 | #70, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 334,000 to 893,000 triangles | 60 | 19 ms |
+| 2027-01-02 | #72, all round the island | MacBook Air M1 (2020), test browser | 2880 × 1800, 334,000 to 772,000 triangles | 60 | 19 ms |
 
 ## What a frame costs
 
@@ -298,6 +299,27 @@ One square of tufts and one of stones are part of the very first frame, too smal
 Drawn without a graphics card, close to the boulders and the grass, a frame took 4 to 12% longer in the fullest picture and 3 to 5% longer in the plainest, which draws 15% of the tufts.
 
 The page is 1,343 kB, or 548 kB compressed. The picture moves about 2.77 s after opening, where it took about 2.88 s before on the same day. The boulders, tufts and stones add about 0.25 s, but the island definition now skips rocks that are too far away to matter, which saves more. It gives exactly the same distances and heights as before, compared at 400,000 places.
+
+For #72 the quay and piers are built of stone blocks, with a row of coping stones along their edges, and rings, ropes, crates and nets lie beside the moored boats. The blocks, their joints and the weed are shading. The coping stones are real shapes. Stonework has about 19,000 triangles and the harbour things about 17,000, and nearly as many again go into the land's shadows. Measured on 2027-01-02 on the MacBook Air M1 in the same way as for #69, as the median of 6 blocks of 24 frames. So compare only within this table.
+
+| Where | Before | After |
+| --- | --- | --- |
+| Quay, 7 metres off | 10.5 ms | 12.3 ms |
+| Long pier with its boats, 11 metres off | 10.7 ms | 12.1 ms |
+| Moored boats, close | 11.2 ms | 12.4 ms |
+| Corner of the long pier, close | 7.6 ms | 9.5 ms |
+| Quay from 50 metres off | 12.1 ms | 12.5 ms |
+| Harbour from 120 metres off | 11.5 ms | 12.2 ms |
+| Pine cove, 10 metres off the sand | 13.2 ms | 13.3 ms |
+| Beach | 13.2 ms | 13.3 ms |
+
+So the harbour stays below the pine cove and the beach, where nothing changed.
+
+With the limit on, on the computer's own screen, the rate was 60.0 at all ten places, and also close to the quay and both piers. No frame took more than 19 ms. The first half second at each place isn't counted. This was measured just before the last small change, which leaves out the weed high up on the walls.
+
+Drawn without a graphics card, close to the quay and the long pier, a frame took 4 to 5% longer in the fullest picture and 7 to 8% longer in the plainest.
+
+The page is 1,359 kB, or 554 kB compressed. The picture moves about 2.81 s after opening, where it took about 2.82 s before on the same day. Building the stonework takes about 0.05 s of that, and the harbour things about 0.01 s.
 
 ## On a slower computer
 

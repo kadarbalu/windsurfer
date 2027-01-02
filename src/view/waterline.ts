@@ -1,6 +1,3 @@
-import { NOISE_GLSL } from './glsl';
-import { PAINTED } from './shapes';
-
 /** How far above still water sand, and rocks and walls, stay wet, in metres. Waves break higher against what is steep. */
 export const WET_SAND = 0.24;
 export const WET_STONE = 0.62;
@@ -37,33 +34,8 @@ export const WASHED_GLSL = /* glsl */ `
   float washed(vec3 p) { return wetness(p, ${WET_BOULDER.toFixed(4)}, ${WET_EDGE.toFixed(4)}); }
 `;
 
-/** Painted like everything else with its own flat colours, for walls that stand in the water. */
-function createWashedWall() {
-  const material = PAINTED.clone();
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWashedAt;')
-      .replace(
-        '#include <project_vertex>',
-        /* glsl */ `#include <project_vertex>
-        vec4 washedAt = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          washedAt = instanceMatrix * washedAt;
-        #endif
-        vWashedAt = (modelMatrix * washedAt).xyz;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWashedAt;\n${NOISE_GLSL}\n${WET_GLSL}`)
-      .replace(
-        '#include <color_fragment>',
-        /* glsl */ `#include <color_fragment>
-        float wet = wetness(vWashedAt, ${WET_STONE.toFixed(4)}, ${WET_EDGE.toFixed(4)});
-        diffuseColor.rgb = wetColour(diffuseColor.rgb, wet);`,
-      )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = wetRoughness(roughnessFactor, wet);');
-  };
-  material.customProgramCacheKey = () => 'washed wall';
-  return material;
-}
-
-export const WASHED_WALL = createWashedWall();
+/** `wallWetness(place)` gives how wet a wall that stands in the water is. */
+export const WALL_WET_GLSL = /* glsl */ `
+  ${WET_GLSL}
+  float wallWetness(vec3 p) { return wetness(p, ${WET_STONE.toFixed(4)}, ${WET_EDGE.toFixed(4)}); }
+`;

@@ -220,12 +220,17 @@ const closer = (a: NearestShore, b: NearestShore) => (b.distance < a.distance ? 
 
 const ROCKS = [ARCH.pillar, ...ISLETS];
 
-function nearestLand(x: number, z: number, coast = nearestCoast(x, z)): NearestShore {
+function nearestGround(x: number, z: number, coast = nearestCoast(x, z)): NearestShore {
   let nearest = coast;
   for (const rock of ROCKS) {
     // Most places are too far east or west of a rock for it to matter, and this is asked for the whole island at the start.
     if (Math.abs(x - rock.x) - rock.radius < nearest.distance) nearest = closer(nearest, nearestRock(x, z, rock));
   }
+  return nearest;
+}
+
+function nearestLand(x: number, z: number, coast = nearestCoast(x, z)): NearestShore {
+  let nearest = nearestGround(x, z, coast);
   for (const pier of PIERS) nearest = closer(nearest, nearestPier(x, z, pier));
   return nearest;
 }
@@ -328,6 +333,8 @@ export const island = {
   nearestShore,
   /** Like `nearestShore`, but for land alone, without the boats. */
   nearestLand: (x: number, z: number) => nearestLand(x, z),
+  /** Like `nearestLand`, but without the piers, which stand in the water. */
+  nearestGround: (x: number, z: number) => nearestGround(x, z),
   /** Like `nearestShore`, but for the boats alone. */
   nearestBoat,
   /** Like `nearestLand`, but for the main island alone, without piers, islets and the arch's pillar. */
